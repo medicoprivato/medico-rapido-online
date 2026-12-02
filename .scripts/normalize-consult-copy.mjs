@@ -13,7 +13,7 @@ function normalize(html,lang){
   const original=html;
   if(lang==='it'){
     const replacements=[
-      [/((?:risposta|risponde|risponderà|valutazione|parere)(?:\s+(?:medic[ao]|individuale|scritt[ao]|firmat[ao]|per iscritto|via email)){0,4})\s*,?\s*(?:(?:normalmente|di solito|generalmente)\s+)?entro 24 ore(?!\s+(?:dalla|dal|dall['’]|su 24))/gi,'$1 entro 24 ore dalla ricezione della richiesta completa'],
+      [/((?:risposta|risponde|risponderà|valutazione|parere)(?:\s+(?:medic[ao]|individuale|scritt[ao]|firmat[ao]|per iscritto|via email)){0,4})\s*,?\s*(?:(?:normalmente|indicativamente|di solito|generalmente)\s+)?entro 24 ore(?!\s+(?:dalla|dal|dall['’]|su 24))/gi,'$1 entro 24 ore dalla ricezione della richiesta completa'],
       [/((?:risposta|risponde|risponderà|valutazione|parere)(?:\s+(?:medic[ao]|individuale|scritt[ao]|firmat[ao]|per iscritto|via email)){0,4})\s+(?:normalmente\s+)?entro 24 ore\s+(?:dal pagamento|dall['’]acquisto|dall['’]invio della richiesta|dalla data del pagamento)/gi,'$1 entro 24 ore dalla ricezione della richiesta completa'],
       [/risposta\s+normalmente\s+entro 24 ore/gi,'Risposta entro 24 ore dalla ricezione della richiesta completa'],
       [/Su richiesta, è possibile anche un breve teleconsulto telefonico \(max 15 minuti\), incluso nel prezzo/gi,'Il servizio è esclusivamente scritto, senza telefonate o videochiamate.'],
@@ -36,10 +36,10 @@ function normalize(html,lang){
       [/\bRicevi una ricetta medica online in 24 ore\b/g,'Richiedi una valutazione medica scritta entro 24 ore dalla ricezione della richiesta completa'],
       [/\bOttieni la prescrizione per un['’]ecografia online in 24 ore\b/g,'Richiedi una valutazione per un’ecografia, con risposta entro 24 ore dalla ricezione della richiesta completa'],
       [/\bRicetta medica online in 24 ore\b/g,'Ricetta medica online: valutazione scritta'],
-      [/((?:risposta|risponde|risponderà|valutazione|parere)(?:\s+(?:medic[ao]|individuale|scritt[ao]|firmat[ao]|per iscritto|via email|nella tua lingua)){0,4})\s*,?\s*(?:(?:normalmente|di solito|generalmente)\s+)?(?:in|entro) 24 ore(?!\s+(?:dalla|dal|dall['’]|su 24))/gi,'$1 entro 24 ore dalla ricezione della richiesta completa'],
+      [/((?:risposta|risponde|risponderà|valutazione|parere)(?:\s+(?:medic[ao]|individuale|scritt[ao]|firmat[ao]|per iscritto|via email|nella tua lingua)){0,4})\s*,?\s*(?:(?:normalmente|indicativamente|di solito|generalmente)\s+)?(?:in|entro) 24 ore(?!\s+(?:dalla|dal|dall['’]|su 24))/gi,'$1 entro 24 ore dalla ricezione della richiesta completa'],
       [/\b(?:con )?teleconsulto disponibile al bisogno\b/gi,'con consulto esclusivamente scritto'],
       [/\bteleconsulto al bisogno\b/gi,'consulto scritto'],
-      [/\b(?:normalmente|di solito|generalmente)\s+(?=entro 24 ore dalla (?:ricezione della )?richiesta completa)/gi,'']
+      [/\b(?:normalmente|indicativamente|di solito|generalmente)\s+(?=entro 24 ore dalla (?:ricezione della )?richiesta completa)/gi,'']
     );
     // Keep clinical statements and negations intact. Exact obsolete marketing phrases
     // are replaced wherever present in visible copy, metadata, or FAQ structured data.
@@ -93,6 +93,12 @@ for(const url of urls){
   const lang=(before.match(/<html\b[^>]*\blang=["'](it|en|es)(?:-[a-z]+)?["']/i)?.[1]||'it').toLowerCase();
   let {html}=normalize(before,lang);
   html=prescriptionNormalize(html,lang);
+  // Only public navigation attributes, never API endpoints or email addresses.
+  html=html.replace(/(\bhref=["'])https?:\/\/(?:www\.)?medicoora\.com(?=\/|["'])/gi,'$1https://www.medicosubitoitalia.com');
+  if(lang==='it'){
+    html=html.replace(/(?:fino a|massimo)\s+10\s*MB\s*(?:ciascun[oa]|per file|per allegato)/gi,'massimo 3 MB complessivi');
+    html=html.replace(/(?:fino a|massimo)\s+3\s*MB\s*(?:ciascun[oa]|per file|per allegato)/gi,'massimo 3 MB complessivi');
+  }
   checked++;
   // Add one consistent explanation before the footer on every guide/landing page.
   if(!html.includes('id="ms-consult-conditions"')&&/<\/body>/i.test(html)){
@@ -104,7 +110,7 @@ for(const url of urls){
   }
   // Flag remaining suspicious copy for manual review rather than rewriting clinical text.
   const flags=[];
-  for(const match of html.matchAll(/[^<>"\n]{0,65}(?:normalmente\s+entro 24 ore|di solito\s+entro 24 ore|24 ore\s+dal pagamento|24 ore\s+dall['’]acquisto|teleconsulto telefonico|15 minuti|ricetta garantita|prescrizione garantita|non rimborsabile)[^<>"\n]{0,65}/gi)){
+  for(const match of html.matchAll(/[^<>"\n]{0,65}(?:(?:normalmente|indicativamente)\s+entro 24 ore|di solito\s+entro 24 ore|24 ore\s+dal pagamento|24 ore\s+dall['’]acquisto|teleconsulto telefonico|15 minuti|ricetta garantita|prescrizione garantita|non rimborsabile)[^<>"\n]{0,65}/gi)){
     const snippet=match[0].trim();
     if(!/(?:non (?:è |sono )?garantit|nessuna|senza telefonate|non è possibile|non prevede)/i.test(snippet))flags.push(snippet);
   }
