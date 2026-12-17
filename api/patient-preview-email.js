@@ -61,5 +61,5 @@ async function supportHandler(req,res){
     const mail=nodemailer.createTransport({service:"gmail",auth:{user:process.env.GMAIL_USER,pass:process.env.GMAIL_APP_PASSWORD}});
     await mail.sendMail({from:process.env.GMAIL_USER,to:"supportomedicosubito@gmail.com",replyTo:email,subject:"[Modulo sito] "+category,text:"Nome: "+name+"\nEmail: "+email+"\nCategoria: "+category+"\n\n"+message});
     return res.status(200).json({ok:true,message:"Messaggio inviato correttamente."});
-  }catch(e){return res.status(503).json({error:"Invio non riuscito. Riprova più tardi."});}
+  }catch(e){console.error("[support-contact] SMTP failure", {code:String(e?.code||"UNKNOWN"),responseCode:Number(e?.responseCode)||null,command:String(e?.command||"").split(" ")[0]});return res.status(503).json({error:"Invio non riuscito. Riprova più tardi."});}
 }
