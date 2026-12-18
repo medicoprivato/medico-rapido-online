@@ -107,6 +107,7 @@ for(const url of urls){
   }
   html=html.replace(/(?:Medico Subito|Il medico|Non si)\s+(?:non\s+)?prescriv[eo](?:\s+né)?\s+(?:contraccettivi|contraccezione di emergenza|farmaci per la contraccezione)[^<.!?\n]*[.!?]?/gi,'Il medico prescrive solo ciò che ritiene clinicamente appropriato.');
   html=html.replace(/(?:scrivi|scrivere|contattaci|contattare il medico)\s+prima del pagamento[^<.!?\n]*[.!?]?/gi,'Consulta le condizioni del servizio.');
+  html=html.replace(/(?:Per chi (?:si trova|vive|risiede) all['’]estero|Per (?:i pazienti|chi è) all['’]estero|Per richieste dall['’]estero)[^<>"\n.!?]{0,220}(?:verificata|confermata|verificare|confermare)[^<>"\n.!?]{0,150}prima del pagamento\.?/gi,"Per chi si trova all'estero il servizio è disponibile nei limiti previsti dalla normativa.");
   checked++;
   // Add one consistent explanation before the footer on every guide/landing page.
   if(!html.includes('id="ms-consult-conditions"')&&/<\/body>/i.test(html)){
