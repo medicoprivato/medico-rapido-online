@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import nodemailer from "nodemailer";
 import { validateAnamnesis } from "../lib/validate-anamnesis.js";
 
-const keyHash=Buffer.from("9f0718e43b32b34b2b881a57ad8d0cf77142876ebb013cdf6bd4f518be67b7c0","hex");
+const keyHash=Buffer.from("424809f4adc367c7402f22e5612702fc2b204f29fabda79dc3c3c362eff612ce","hex");
 const recipient="abolzon05@gmail.com";
 const recent=[];
 let inFlight=false;
@@ -36,7 +36,7 @@ export default async function handler(req,res){
       summarySent=true;
     }catch(error){/* No clinical data or credentials in logs. */}
     return res.status(200).json({ok:true,summarySent});
-  }catch(error){return res.status(503).json({error:"Non è stato possibile inviare la conferma di prova. Nessun addebito."});}
+  }catch(error){console.error("Preview SMTP failure",{code:error.code,responseCode:error.responseCode});return res.status(503).json({error:"Non è stato possibile inviare la conferma di prova. Nessun addebito."});}
   finally{inFlight=false;}
 }
 
