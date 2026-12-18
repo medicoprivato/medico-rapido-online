@@ -29,7 +29,7 @@ async function sendEmail(to, subject, html, attachments) {
   try {
     const transporter = nodemailer.createTransport({
       service: "gmail",
-      auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD }
+      auth: { user: (process.env.GMAIL_USER || "").trim(), pass: (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "") }
     });
     const mail = { from: `Medico Subito <contatti@medicoora.com>`, to, subject, html };
     if (attachments) mail.attachments = attachments;
