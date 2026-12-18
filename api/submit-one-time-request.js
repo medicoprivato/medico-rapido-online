@@ -65,17 +65,17 @@ export default async function handler(req, res) {
     try {
       const transporter = nodemailer.createTransport({
         service: "gmail",
-        auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD }
+        auth: { user: (process.env.GMAIL_USER || "").trim(), pass: (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "") }
       });
       const deliveries = await Promise.allSettled([
       transporter.sendMail({
-        from: `Medico Subito <${process.env.GMAIL_USER}>`,
-        to: process.env.GMAIL_USER,
+        from: `Medico Subito <${(process.env.GMAIL_USER || "").trim()}>`,
+        to: (process.env.GMAIL_USER || "").trim(),
         subject: `Nuova richiesta pagata (€30): ${String(tipo || "consulto")}`,
         html: `<p>È disponibile un nuovo consulto nella dashboard Medico Subito. Accedi all’area riservata per la valutazione.</p>`
       }),
         transporter.sendMail({
-        from: `Medico Subito <${process.env.GMAIL_USER}>`,
+        from: `Medico Subito <${(process.env.GMAIL_USER || "").trim()}>`,
         to: email,
         subject: "Medico Subito - richiesta ricevuta",
         html: `<p>Gentile ${escapeHtml(patientName)}, la tua richiesta è stata ricevuta. Un medico la valuterà e risponderà entro 24 ore dalla ricezione della richiesta completa.</p><p>Per le emergenze chiama il 118.</p>`
