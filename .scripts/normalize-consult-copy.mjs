@@ -101,10 +101,12 @@ for(const url of urls){
   }
   html=html.replace(/Il tuo medico italiano online,? da Dubai/gi,'Il tuo medico italiano online');
   html=html.replace(/(?:Su richiesta, è possibile anche un )?breve teleconsulto telefonico \(max 15 minuti\), incluso nel prezzo\.?/gi,'Il servizio è esclusivamente scritto.');
-  if(!/privacy|consenso|farmaci[ae]|aziend|agenzi|partner/i.test(slug)){
+  if(!/privacy|consenso|(?:^|[-/])(?:farmacie|aziende|agenzie|partner)(?:[-/]|$)/i.test(slug)){
     html=html.replace(/<a\b[^>]*href=["']mailto:supportomedicosubito@gmail\.com[^"']*["'][^>]*>[\s\S]*?<\/a>/gi,'<a href="/#s-privacy">Informativa Privacy</a>');
     html=html.replace(/supportomedicosubito@gmail\.com/gi,'i recapiti indicati nell’Informativa Privacy');
   }
+  html=html.replace(/(?:Medico Subito|Il medico|Non si)\s+(?:non\s+)?prescriv[eo](?:\s+né)?\s+(?:contraccettivi|contraccezione di emergenza|farmaci per la contraccezione)[^<.!?\n]*[.!?]?/gi,'Il medico prescrive solo ciò che ritiene clinicamente appropriato.');
+  html=html.replace(/(?:scrivi|scrivere|contattaci|contattare il medico)\s+prima del pagamento[^<.!?\n]*[.!?]?/gi,'Consulta le condizioni del servizio.');
   checked++;
   // Add one consistent explanation before the footer on every guide/landing page.
   if(!html.includes('id="ms-consult-conditions"')&&/<\/body>/i.test(html)){
