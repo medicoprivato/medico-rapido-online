@@ -21,11 +21,11 @@ export default async function handler(req,res){
   const now=Date.now();
   while(recent.length&&recent[0]<now-3600000)recent.shift();
   if(inFlight||recent.length>=5)return res.status(429).json({error:"Limite temporaneo degli invii di prova raggiunto."});
-  if(!process.env.GMAIL_USER||!process.env.GMAIL_APP_PASSWORD)return res.status(503).json({error:"Invio email non configurato."});
+  if(!(process.env.GMAIL_USER || "").trim()||!(process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, ""))return res.status(503).json({error:"Invio email non configurato."});
   recent.push(now);inFlight=true;
   try{
-    const mail=nodemailer.createTransport({service:"gmail",auth:{user:process.env.GMAIL_USER,pass:process.env.GMAIL_APP_PASSWORD}});
-    const from="Medico Subito <"+process.env.GMAIL_USER+">";
+    const mail=nodemailer.createTransport({service:"gmail",auth:{user:(process.env.GMAIL_USER || "").trim(),pass:(process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "")}});
+    const from="Medico Subito <"+(process.env.GMAIL_USER || "").trim()+">";
     const name=escapeHtml(body.patientName);
     await mail.sendMail({from,to:recipient,subject:"[TEST] Medico Subito - richiesta ricevuta",html:"<p>Gentile "+name+", la tua richiesta è stata ricevuta. Un medico la valuterà e risponderà entro 24 ore.</p><p>Per le emergenze chiama il 118.</p><hr><p><strong>Simulazione:</strong> nessuna prestazione sanitaria, nessun addebito.</p>"});
     let summarySent=false;
