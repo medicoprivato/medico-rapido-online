@@ -1,7 +1,55 @@
 {
-  "buildCommand": "node .scripts/normalize-consult-copy.mjs",
+  "buildCommand": "node .scripts/normalize-consult-copy.mjs && node .scripts/generate-og.mjs",
   "outputDirectory": ".",
   "rewrites": [
+    {
+      "source": "/api/og",
+      "has": [
+        {
+          "type": "query",
+          "key": "p",
+          "value": "farmacie"
+        }
+      ],
+      "destination": "/og-generated/farmacie.png"
+    },
+    {
+      "source": "/api/og",
+      "has": [
+        {
+          "type": "query",
+          "key": "p",
+          "value": "aziende"
+        }
+      ],
+      "destination": "/og-generated/aziende.png"
+    },
+    {
+      "source": "/api/og",
+      "has": [
+        {
+          "type": "query",
+          "key": "p",
+          "value": "ginecologo"
+        }
+      ],
+      "destination": "/og-generated/ginecologo.png"
+    },
+    {
+      "source": "/api/og",
+      "has": [
+        {
+          "type": "query",
+          "key": "p",
+          "value": "blog"
+        }
+      ],
+      "destination": "/og-generated/blog.png"
+    },
+    {
+      "source": "/api/og",
+      "destination": "/og-generated/default.png"
+    },
     {
       "source": "/api/:path*",
       "destination": "/api/:path*"
@@ -101,6 +149,28 @@
         {
           "key": "Cache-Control",
           "value": "no-store, no-cache, must-revalidate, max-age=0"
+        }
+      ]
+    },
+    {
+      "source": "/api/og",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        },
+        {
+          "key": "Content-Type",
+          "value": "image/png"
+        }
+      ]
+    },
+    {
+      "source": "/og-generated/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
         }
       ]
     }
