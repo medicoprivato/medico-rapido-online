@@ -456,9 +456,9 @@ textarea{min-height:120px;resize:none}
       <div style="font-weight:900;color:#0D4F5C;font-size:20px;margin-bottom:10px">Pagamento necessario prima della richiesta</div>
       <p style="font-size:15px;line-height:1.65;color:#374151;margin-bottom:16px">Prima di descrivere la situazione medica, acquista il consulto da €30. Solo dopo la conferma del pagamento potrai compilare e inviare il modulo.</p>
       <button class="btn btn-p" type="button" onclick="showScreen('s-payment')" style="background:#f97316;font-size:19px;font-weight:900">Acquista un consulto a 30 €</button>
-      <div style="font-size:13px;color:#64748b;margin-top:16px">Hai già pagato? Inserisci l'email utilizzata per l'acquisto oppure accedi al tuo account con abbonamento già pagato.</div>
-      <input id="request-payment-email" type="email" placeholder="Email utilizzata per il pagamento" autocomplete="email" style="margin:12px 0 8px">
-      <button type="button" class="btn btn-o" onclick="refreshRequestAccess(true)">Verifica il pagamento</button>
+      <div style="font-size:13px;color:#64748b;margin-top:16px">Hai già pagato? Riapri il consulto sul dispositivo e nel browser utilizzati per il pagamento.</div>
+      <input id="request-payment-email" type="hidden">
+      <button type="button" class="btn btn-o" onclick="refreshRequestAccess(true)">Accedi al consulto già pagato</button>
       <p id="request-payment-status" style="font-size:12px;color:#64748b;margin-top:10px"></p>
     </div>
     <div class="card" id="main-form" style="display:none">
@@ -2346,10 +2346,11 @@ window.addEventListener('load',function(){
           return;
         }
         localStorage.setItem('medico_subito_checkout_session',sid);
+        if(data.email) localStorage.setItem('medico_subito_checkout_email',data.email);
         refreshWhatsAppAccess();
-        refreshRequestAccess();
         if(typeof gtag==='function')gtag('event','acquisto_consulto',{value:30,currency:'EUR'});
-        showScreen('s-home');
+        showScreen('s-richiesta');
+        refreshRequestAccess(true);
         const m=document.createElement('div');
         m.style.cssText='position:fixed;top:70px;left:16px;right:16px;background:var(--blu);color:#fff;border-radius:14px;padding:18px;z-index:200;text-align:center';
         m.textContent=data.receiptSent ? 'Pagamento di €30 confermato. Ricevuta inviata via email. Ora puoi inviare il consulto.' : 'Pagamento di €30 confermato. Ora puoi inviare il consulto. Per la ricevuta contatta l\'assistenza.';
@@ -2669,7 +2670,7 @@ async function refreshRequestAccess(showError = false) {
   const email = (enteredEmail || localStorage.getItem("medico_subito_checkout_email") || pazCorrente?.email || "").trim().toLowerCase();
   const token = pazCorrente?.token || "";
   if (!email || (!sessionId && !token)) {
-    if (showError && status) status.textContent = "Prima acquista il consulto oppure accedi con un abbonamento già pagato.";
+    if (showError && status) status.textContent = "Nessuna sessione di pagamento disponibile in questo browser. Se hai già pagato, non acquistare di nuovo. Riapri la pagina di conferma Stripe sul dispositivo utilizzato per il pagamento.";
     return false;
   }
   if (status) status.textContent = "Verifica del pagamento in corso...";
@@ -2692,7 +2693,7 @@ async function refreshRequestAccess(showError = false) {
       if (status) status.textContent = "";
       return true;
     }
-    if (status) status.textContent = showError ? "Pagamento non verificato. Se hai già pagato, usa l'email dell'acquisto; non effettuare un secondo pagamento senza verificare." : "";
+    if (status) status.textContent = showError ? "Pagamento non verificato o consulto già utilizzato. Non effettuare un secondo pagamento se sei già stato addebitato." : "";
     return false;
   } catch (error) {
     if (sequence === requestAccessSequence && status) {
