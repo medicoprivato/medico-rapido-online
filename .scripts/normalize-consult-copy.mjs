@@ -65,7 +65,7 @@ es:"<strong>Prescripciones médicas en línea</strong><p>La receta electrónica 
 function prescriptionNormalize(html,lang){
 const pairs=[
 [/Prescrizione privata valida in farmacia/gi,"Eventuale prescrizione secondo la normativa vigente"],
-[/Valido in farmacia, laboratorio e da qualsiasi specialista/gi,"Eventuale prescrizione secondo la normativa vigente"],
+[/Valido in farmacia, laboratorio e da qualsiasi specialista/gi,"Ricetta privata valida nelle farmacie italiane"],
 [/valid in any Italian pharmacy/gi,"subject to applicable prescription requirements"],
 [/valide in qualsiasi farmacia italiana/gi,"soggette ai requisiti di prescrizione vigenti"],
 [/ricevi la ricetta firmata in PDF entro 24 ore/gi,"ricevi la valutazione entro 24 ore dalla ricezione della richiesta completa"],
@@ -98,6 +98,12 @@ for(const url of urls){
   if(lang==='it'){
     html=html.replace(/(?:fino a|massimo)\s+10\s*MB\s*(?:ciascun[oa]|per file|per allegato)/gi,'massimo 3 MB complessivi');
     html=html.replace(/(?:fino a|massimo)\s+3\s*MB\s*(?:ciascun[oa]|per file|per allegato)/gi,'massimo 3 MB complessivi');
+  }
+  html=html.replace(/Il tuo medico italiano online,? da Dubai/gi,'Il tuo medico italiano online');
+  html=html.replace(/(?:Su richiesta, è possibile anche un )?breve teleconsulto telefonico \(max 15 minuti\), incluso nel prezzo\.?/gi,'Il servizio è esclusivamente scritto.');
+  if(!/privacy|consenso|farmaci[ae]|aziend|agenzi|partner/i.test(slug)){
+    html=html.replace(/<a\b[^>]*href=["']mailto:supportomedicosubito@gmail\.com[^"']*["'][^>]*>[\s\S]*?<\/a>/gi,'<a href="/#s-privacy">Informativa Privacy</a>');
+    html=html.replace(/supportomedicosubito@gmail\.com/gi,'i recapiti indicati nell’Informativa Privacy');
   }
   checked++;
   // Add one consistent explanation before the footer on every guide/landing page.
