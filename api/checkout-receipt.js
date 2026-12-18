@@ -47,7 +47,7 @@ export default async function handler(req, res) {
     }
 
     if (session.metadata?.receipt_sent === "yes") {
-      return res.status(200).json({ paid: true, receiptSent: true, alreadySent: true });
+      return res.status(200).json({ paid: true, receiptSent: true, email, alreadySent: true });
     }
 
     const receiptNumber = "MS-" + sid.replace(/[^a-zA-Z0-9]/g, "").slice(-16).toUpperCase();
@@ -75,7 +75,7 @@ Questo documento attesta il pagamento e non garantisce il rilascio di ricette o 
 </body></html>`;
 
     if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
-      return res.status(200).json({ paid: true, receiptSent: false, error: "email_unavailable" });
+      return res.status(200).json({ paid: true, receiptSent: false, email, error: "email_unavailable" });
     }
     try {
       const transporter = nodemailer.createTransport({
@@ -91,7 +91,7 @@ Questo documento attesta il pagamento e non garantisce il rilascio di ricette o 
       });
     } catch (error) {
       console.error("Checkout receipt email delivery:", error.message);
-      return res.status(200).json({ paid: true, receiptSent: false, error: "email_delivery_failed" });
+      return res.status(200).json({ paid: true, receiptSent: false, email, error: "email_delivery_failed" });
     }
 
     try {
@@ -101,7 +101,7 @@ Questo documento attesta il pagamento e non garantisce il rilascio di ricette o 
     } catch (error) {
       console.error("Receipt idempotency marker update failed:", error.message);
     }
-    return res.status(200).json({ paid: true, receiptSent: true });
+    return res.status(200).json({ paid: true, receiptSent: true, email });
   } catch (error) {
     console.error("Checkout receipt verification:", error.message);
     return res.status(503).json({ paid: false, error: "Verifica del pagamento temporaneamente non disponibile" });
