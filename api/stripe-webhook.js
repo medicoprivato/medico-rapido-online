@@ -93,14 +93,31 @@ Questo documento non garantisce l'emissione di ricette o certificati.</p>
       service: "gmail",
       auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD }
     });
-    await transporter.sendMail({
+    const stripe = new Stripe(secretKey);
+    const current = await stripe.checkout.sessions.retrieve(session.id);
+    const jobs = [];
+    if (current.metadata?.admin_payment_notice_sent !== "yes") jobs.push({key:"admin_payment_notice_sent",send:()=>transporter.sendMail({
+      from: `"Medico Subito" <${process.env.GMAIL_USER}>`,
+      to: process.env.GMAIL_USER,
+      subject: `Medico Subito - pagamento ricevuto: ${amount} ${currency}`,
+      text: `Pagamento confermato. Importo: ${amount} ${currency}. Riferimento: ${receiptNumber}. Accedi a Stripe per i dettagli.`
+    })});
+    if (current.metadata?.receipt_sent !== "yes") jobs.push({key:"receipt_sent",send:async()=>{await transporter.sendMail({
       from: `"Medico Subito" <${process.env.GMAIL_USER}>`,
       to: email,
       subject: `Medico Subito - ricevuta pagamento n. ${receiptNumber}`,
       text: `Gentile paziente, il pagamento ${purchaseType} di ${amount} ${currency} è stato ricevuto. In allegato la ricevuta n. ${receiptNumber}. Per assistenza: supportomedicosubito@gmail.com`,
       html: `<p>Gentile paziente,</p><p>abbiamo ricevuto il pagamento per <strong>${purchaseType}</strong> di <strong>${amount} ${currency}</strong>.</p><p>In allegato la ricevuta di pagamento n. ${receiptNumber}.</p><p>Per assistenza: supportomedicosubito@gmail.com</p>`,
       attachments: [{ filename: `Ricevuta_${receiptNumber}.html`, content: receiptHtml, contentType: "text/html" }]
-    });
+    });}});
+    const results = await Promise.allSettled(jobs.map(async job=>{
+      await job.send();
+      await stripe.checkout.sessions.update(session.id,{metadata:{[job.key]:"yes"}});
+    }));
+    if(results.some(r=>r.status==="rejected")){
+      console.error("Stripe payment email delivery failed",results.map((r,i)=>({kind:jobs[i].key,status:r.status,code:r.status==="rejected"?r.reason?.code:undefined})));
+      return res.status(500).json({error:"Invio email incompleto"});
+    }
     return res.status(200).json({ received: true });
   } catch (error) {
     console.error("Stripe webhook: receipt delivery failed:", error.message);
