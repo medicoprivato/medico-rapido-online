@@ -67,18 +67,21 @@ export default async function handler(req, res) {
         service: "gmail",
         auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD }
       });
-      await transporter.sendMail({
+      const deliveries = await Promise.allSettled([
+      transporter.sendMail({
         from: `Medico Subito <${process.env.GMAIL_USER}>`,
         to: process.env.GMAIL_USER,
         subject: `Nuova richiesta pagata (€30): ${String(tipo || "consulto")}`,
-        html: `<h2>Nuovo consulto da €30</h2><p>Paziente: ${escapeHtml(patientName)}</p><p>Email: ${escapeHtml(email)}</p><p>Tipo: ${escapeHtml(tipo)}</p><p>Richiesta: ${escapeHtml(patientText)}</p><p>Accedi alla dashboard Medico Subito per la valutazione.</p>`
-      });
-      await transporter.sendMail({
+        html: `<p>È disponibile un nuovo consulto nella dashboard Medico Subito. Accedi all’area riservata per la valutazione.</p>`
+      }),
+        transporter.sendMail({
         from: `Medico Subito <${process.env.GMAIL_USER}>`,
         to: email,
         subject: "Medico Subito - richiesta ricevuta",
         html: `<p>Gentile ${escapeHtml(patientName)}, la tua richiesta è stata ricevuta. Un medico la valuterà e risponderà entro 24 ore dalla ricezione della richiesta completa.</p><p>Per le emergenze chiama il 118.</p>`
-      });
+      })
+      ]);
+      for (const result of deliveries) if(result.status === 'rejected') console.error('Consult email delivery failed', result.reason?.code);
     } catch (mailError) { console.error("Email delivery:", mailError.message); }
     return res.status(200).json({ ok: true });
   } catch (error) {
