@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {enabled,danger,validate,notification,escalation} from '../lib/pharmacy-secretariat.mjs';
+const valid={consent:true,reason:'controllo',symptoms:'nessuno',birthDate:'1980-01-01',firstName:'Test',lastName:'Fittizio'};
+test('disabled by default',()=>{assert.equal(enabled({}),false);assert.equal(enabled({PHARMACY_SERVICE_ENABLED:'false'}),false);assert.equal(enabled({PHARMACY_SERVICE_ENABLED:'true'}),true)});
+test('ordinary and premium',()=>{assert.equal(validate(valid,'Base'),null);assert.equal(validate({...valid,priority:true},'Base'),'plan');assert.equal(validate({...valid,priority:true},'Premium'),null)});
+test('danger and consent',()=>{assert.equal(danger('DOLORE TORACICO'),true);assert.equal(validate({...valid,symptoms:'non respira'},'Premium'),'emergency');assert.equal(validate({...valid,consent:false},'Base'),'consent')});
+test('attachments',()=>{assert.equal(validate({...valid,files:[{bytes:3145729}]},'Base'),'attachments')});
+test('notification without clinical fields',()=>assert.equal(notification('ABC','Roma',true),'Nuova richiesta ABC – farmacia di Roma – prioritaria'));
+test('escalations',()=>{assert.deepEqual(escalation({status:'submitted',priority:true,notifyAt:0},1200000),['repeat','admin']);assert.deepEqual(escalation({status:'completed',priority:true,notifyAt:0},1200000),[]);assert.deepEqual(escalation({status:'submitted',priority:false,notifyAt:0},72000000),['reminder','admin-late'])});
