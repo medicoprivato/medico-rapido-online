@@ -83,7 +83,7 @@ Questo documento non garantisce l'emissione di ricette o certificati.</p>
 <p class="small">Assistenza: supportomedicosubito@gmail.com · www.medicoora.com</p>
 </body></html>`;
 
-  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+  if (!(process.env.GMAIL_USER || "").trim() || !(process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "")) {
     console.error("Receipt email SMTP not configured");
     return res.status(503).json({ error: "Invio ricevuta non configurato" });
   }
@@ -91,19 +91,19 @@ Questo documento non garantisce l'emissione di ricette o certificati.</p>
   try {
     const transporter = nodemailer.createTransport({
       service: "gmail",
-      auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD }
+      auth: { user: (process.env.GMAIL_USER || "").trim(), pass: (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "") }
     });
     const stripe = new Stripe(secretKey);
     const current = await stripe.checkout.sessions.retrieve(session.id);
     const jobs = [];
     if (current.metadata?.admin_payment_notice_sent !== "yes") jobs.push({key:"admin_payment_notice_sent",send:()=>transporter.sendMail({
-      from: `"Medico Subito" <${process.env.GMAIL_USER}>`,
-      to: process.env.GMAIL_USER,
+      from: `"Medico Subito" <${(process.env.GMAIL_USER || "").trim()}>`,
+      to: (process.env.GMAIL_USER || "").trim(),
       subject: `Medico Subito - pagamento ricevuto: ${amount} ${currency}`,
       text: `Pagamento confermato. Importo: ${amount} ${currency}. Riferimento: ${receiptNumber}. Accedi a Stripe per i dettagli.`
     })});
     if (current.metadata?.receipt_sent !== "yes") jobs.push({key:"receipt_sent",send:async()=>{await transporter.sendMail({
-      from: `"Medico Subito" <${process.env.GMAIL_USER}>`,
+      from: `"Medico Subito" <${(process.env.GMAIL_USER || "").trim()}>`,
       to: email,
       subject: `Medico Subito - ricevuta pagamento n. ${receiptNumber}`,
       text: `Gentile paziente, il pagamento ${purchaseType} di ${amount} ${currency} è stato ricevuto. In allegato la ricevuta n. ${receiptNumber}. Per assistenza: supportomedicosubito@gmail.com`,
