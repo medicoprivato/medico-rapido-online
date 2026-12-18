@@ -80,6 +80,50 @@
   ],
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "medicoora.com"
+        }
+      ],
+      "destination": "https://www.medicosubitoitalia.com/",
+      "statusCode": 308
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "medicoora.com"
+        }
+      ],
+      "destination": "https://www.medicosubitoitalia.com/:path*",
+      "statusCode": 308
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.medicoora.com"
+        }
+      ],
+      "destination": "https://www.medicosubitoitalia.com/",
+      "statusCode": 308
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.medicoora.com"
+        }
+      ],
+      "destination": "https://www.medicosubitoitalia.com/:path*",
+      "statusCode": 308
+    },
+    {
       "source": "/pharmacy-solutions",
       "destination": "/farmacie",
       "statusCode": 308
@@ -110,94 +154,6 @@
       "statusCode": 308
     },
     {
-      "source": "/:slug([a-z0-9-]+)/index.html",
-      "has": [
-        {
-          "type": "host",
-          "value": "medicoora.com"
-        }
-      ],
-      "destination": "https://www.medicosubitoitalia.com/:slug",
-      "statusCode": 301
-    },
-    {
-      "source": "/:slug([a-z0-9-]+)/",
-      "has": [
-        {
-          "type": "host",
-          "value": "medicoora.com"
-        }
-      ],
-      "destination": "https://www.medicosubitoitalia.com/:slug",
-      "statusCode": 301
-    },
-    {
-      "source": "/condividi-consulto",
-      "has": [
-        {
-          "type": "host",
-          "value": "medicoora.com"
-        }
-      ],
-      "destination": "https://www.medicosubitoitalia.com/condividi-consulto.html",
-      "statusCode": 301
-    },
-    {
-      "source": "/condividi-consulto.html",
-      "has": [
-        {
-          "type": "host",
-          "value": "medicoora.com"
-        }
-      ],
-      "destination": "https://www.medicosubitoitalia.com/condividi-consulto.html",
-      "statusCode": 301
-    },
-    {
-      "source": "/:slug([a-z0-9-]+)/index.html",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.medicoora.com"
-        }
-      ],
-      "destination": "https://www.medicosubitoitalia.com/:slug",
-      "statusCode": 301
-    },
-    {
-      "source": "/:slug([a-z0-9-]+)/",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.medicoora.com"
-        }
-      ],
-      "destination": "https://www.medicosubitoitalia.com/:slug",
-      "statusCode": 301
-    },
-    {
-      "source": "/condividi-consulto",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.medicoora.com"
-        }
-      ],
-      "destination": "https://www.medicosubitoitalia.com/condividi-consulto.html",
-      "statusCode": 301
-    },
-    {
-      "source": "/condividi-consulto.html",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.medicoora.com"
-        }
-      ],
-      "destination": "https://www.medicosubitoitalia.com/condividi-consulto.html",
-      "statusCode": 301
-    },
-    {
       "source": "/condividi-consulto",
       "destination": "https://www.medicosubitoitalia.com/condividi-consulto.html",
       "statusCode": 308
@@ -212,50 +168,6 @@
       "has": [
         {
           "type": "host",
-          "value": "medicoora.com"
-        }
-      ],
-      "destination": "https://www.medicosubitoitalia.com/",
-      "statusCode": 301
-    },
-    {
-      "source": "/index.html",
-      "has": [
-        {
-          "type": "host",
-          "value": "medicoora.com"
-        }
-      ],
-      "destination": "https://www.medicosubitoitalia.com/",
-      "statusCode": 301
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.medicoora.com"
-        }
-      ],
-      "destination": "https://www.medicosubitoitalia.com/",
-      "statusCode": 301
-    },
-    {
-      "source": "/index.html",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.medicoora.com"
-        }
-      ],
-      "destination": "https://www.medicosubitoitalia.com/",
-      "statusCode": 301
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
           "value": "medicosubitoitalia.com"
         }
       ],
@@ -271,28 +183,6 @@
         }
       ],
       "destination": "https://www.medicosubitoitalia.com/",
-      "statusCode": 301
-    },
-    {
-      "source": "/:slug([a-z0-9-]+)",
-      "has": [
-        {
-          "type": "host",
-          "value": "medicoora.com"
-        }
-      ],
-      "destination": "https://www.medicosubitoitalia.com/:slug",
-      "statusCode": 301
-    },
-    {
-      "source": "/:slug([a-z0-9-]+)",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.medicoora.com"
-        }
-      ],
-      "destination": "https://www.medicosubitoitalia.com/:slug",
       "statusCode": 301
     }
   ]
