@@ -85,6 +85,7 @@ for(const url of urls){
   if(u.origin!==site)continue;
   const slug=u.pathname.replace(/^\/|\/$/g,'');
   if(!slug)continue; // Main app and checkout remain unchanged.
+  if(['farmacie','aziende','per-farmacie-partner','per-agenzie-partner'].includes(slug.split('/')[0]))continue; // B2B pages must never receive patient copy or automated changes.
   if(!/^[a-zA-Z0-9/_-]+$/.test(slug))continue;
   const candidates=[path.join(root,slug,'index.html'),path.join(root,slug+'.html')];
   const file=candidates.find(p=>fs.existsSync(p)&&fs.statSync(p).isFile());
