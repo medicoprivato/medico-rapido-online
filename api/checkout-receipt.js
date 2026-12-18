@@ -74,15 +74,15 @@ Questo documento attesta il pagamento e non garantisce il rilascio di ricette o 
 <p style="font-size:12px;color:#607480">Assistenza: supportomedicosubito@gmail.com · www.medicoora.com</p>
 </body></html>`;
 
-    if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+    if (!(process.env.GMAIL_USER || "").trim() || !(process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "")) {
       return res.status(200).json({ paid: true, receiptSent: false, email, error: "email_unavailable" });
     }
     try {
       const transporter = nodemailer.createTransport({
-        service:"gmail", auth:{ user:process.env.GMAIL_USER, pass:process.env.GMAIL_APP_PASSWORD }
+        service:"gmail", auth:{ user:(process.env.GMAIL_USER || "").trim(), pass:(process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "") }
       });
       await transporter.sendMail({
-        from: `"Medico Subito" <${process.env.GMAIL_USER}>`,
+        from: `"Medico Subito" <${(process.env.GMAIL_USER || "").trim()}>`,
         to: email,
         subject: `Medico Subito - ricevuta pagamento ${receiptNumber}`,
         text: `Gentile paziente, il pagamento del consulto da 30,00 € è stato confermato. In allegato la ricevuta n. ${receiptNumber}. Assistenza: supportomedicosubito@gmail.com`,
