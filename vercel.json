@@ -80,6 +80,36 @@
   ],
   "redirects": [
     {
+      "source": "/pharmacy-solutions",
+      "destination": "/farmacie",
+      "statusCode": 308
+    },
+    {
+      "source": "/pharmacy-solutions/",
+      "destination": "/farmacie",
+      "statusCode": 308
+    },
+    {
+      "source": "/pharmacy-solutions/index.html",
+      "destination": "/farmacie",
+      "statusCode": 308
+    },
+    {
+      "source": "/contraception-prescription-italy-english",
+      "destination": "/online-doctor-italy-english",
+      "statusCode": 308
+    },
+    {
+      "source": "/contraception-prescription-italy-english/",
+      "destination": "/online-doctor-italy-english",
+      "statusCode": 308
+    },
+    {
+      "source": "/contraception-prescription-italy-english/index.html",
+      "destination": "/online-doctor-italy-english",
+      "statusCode": 308
+    },
+    {
       "source": "/:slug([a-z0-9-]+)/index.html",
       "has": [
         {
