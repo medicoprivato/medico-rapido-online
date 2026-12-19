@@ -49,7 +49,7 @@ do $$ declare t text; begin foreach t in array array['companies','company_users'
 revoke all on all tables in schema pharmacy from public,anon,authenticated;
 create function pharmacy.submit_request(p_clinical jsonb,p_consent_version text,p_consent boolean) returns uuid
 language plpgsql security definer set search_path='' as $$
-declare actor uuid:=auth.uid(); ph uuid; co uuid; lim integer; pl text; used_count integer; m date; received timestamptz:=now(); available timestamptz; localtime timestamp; rid uuid;
+declare actor uuid:=auth.uid(); ph uuid; co uuid; lim integer; pl text; used_count integer; m date; received timestamptz:=now(); available timestamptz; local_clock timestamp; rid uuid;
 begin
  if actor is null or p_consent is distinct from true or p_consent_version is null then raise exception 'Unauthorized'; end if;
  if p_clinical::text ~* 'dolore (al petto|toracico)|non respira|perdita di coscienza|convulsioni|emorragia|paralisi|pensieri di farsi del male|idee di suicidio|difficoltà a respirare|overdose|avvelenamento' then raise exception 'Emergency'; end if;
@@ -60,8 +60,8 @@ begin
  insert into pharmacy.monthly_usage(pharmacy_id,company_id,month_start) values(ph,co,m) on conflict do nothing;
  update pharmacy.monthly_usage set used=used+1 where pharmacy_id is not distinct from ph and company_id is not distinct from co and month_start=m and used<lim returning used into used_count;
  if used_count is null then raise exception 'Quota exceeded'; end if;
- localtime:=received at time zone 'Europe/Rome';
- available:=case when pl not in ('Premium','Grande') then received when localtime::time<time '09:00' then (localtime::date+time '09:00') at time zone 'Europe/Rome' when localtime::time>=time '20:00' then (localtime::date+1+time '09:00') at time zone 'Europe/Rome' else received end;
+ local_clock:=received at time zone 'Europe/Rome';
+ available:=case when pl not in ('Premium','Grande') then received when local_clock::time<time '09:00' then (local_clock::date+time '09:00') at time zone 'Europe/Rome' when local_clock::time>=time '20:00' then (local_clock::date+1+time '09:00') at time zone 'Europe/Rome' else received end;
  insert into pharmacy.requests(pharmacy_id,company_id,created_by,clinical,consent_at,consent_version,priority,notify_at,due_at) values(ph,co,actor,p_clinical,received,p_consent_version,pl in ('Premium','Grande'),available,case when pl='Premium' then available+interval '1 hour' when pl='Grande' then available+interval '4 hours' else received+interval '24 hours' end) returning id into rid;
  insert into pharmacy.request_events(request_id,actor,event) values(rid,actor,'submitted');
  return rid;
