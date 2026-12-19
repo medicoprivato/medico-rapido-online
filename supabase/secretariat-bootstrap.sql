@@ -45,10 +45,10 @@ alter table pharmacy.requests add column company_id uuid references pharmacy.com
 alter table pharmacy.requests add constraint request_owner check ((pharmacy_id is null) <> (company_id is null));
 alter table pharmacy.pharmacies add column vat_number text, add column address text;
 create table pharmacy.monthly_usage(id uuid primary key default gen_random_uuid(),pharmacy_id uuid references pharmacy.pharmacies(id),company_id uuid references pharmacy.companies(id),month_start date not null,used integer not null default 0 check(used>=0),check((pharmacy_id is null) <> (company_id is null)),unique nulls not distinct(pharmacy_id,company_id,month_start));
-do $ declare t text; begin foreach t in array array['companies','company_users','employees','monthly_usage'] loop execute format('alter table pharmacy.%I enable row level security',t); execute format('alter table pharmacy.%I force row level security',t); end loop; end $;
+do $ declare t text; begin foreach t in array array['companies','company_users','employees','monthly_usage'] loop execute format('alter table pharmacy.%I enable row level security',t); execute format('alter table pharmacy.%I force row level security',t); end loop; end $$;
 revoke all on all tables in schema pharmacy from public,anon,authenticated;
 create function pharmacy.submit_request(p_clinical jsonb,p_consent_version text,p_consent boolean) returns uuid
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare actor uuid:=auth.uid(); ph uuid; co uuid; lim integer; pl text; used_count integer; m date; received timestamptz:=now(); available timestamptz; localtime timestamp; rid uuid;
 begin
  if actor is null or p_consent is distinct from true or p_consent_version is null then raise exception 'Unauthorized'; end if;
@@ -65,33 +65,33 @@ begin
  insert into pharmacy.requests(pharmacy_id,company_id,created_by,clinical,consent_at,consent_version,priority,notify_at,due_at) values(ph,co,actor,p_clinical,received,p_consent_version,pl in ('Premium','Grande'),available,case when pl='Premium' then available+interval '1 hour' when pl='Grande' then available+interval '4 hours' else received+interval '24 hours' end) returning id into rid;
  insert into pharmacy.request_events(request_id,actor,event) values(rid,actor,'submitted');
  return rid;
-end $;
+end $$;
 revoke all on function pharmacy.submit_request(jsonb,text,boolean) from public,anon,authenticated;
 create function pharmacy.company_counts() returns table(registered bigint,used bigint,quota integer)
-language sql stable security definer set search_path='' as $
+language sql stable security definer set search_path='' as $$
 select (select count(*) from pharmacy.employees e where e.company_id=c.id),coalesce((select sum(m.used) from pharmacy.monthly_usage m where m.company_id=c.id and m.month_start=date_trunc('month',now() at time zone 'Europe/Rome')::date),0),c.quota
 from pharmacy.companies c join pharmacy.company_users u on u.company_id=c.id where u.user_id=auth.uid() and c.active
-$;
+$$;
 create function pharmacy.employee_requests() returns table(id uuid,status text,submitted_at timestamptz,due_at timestamptz)
-language sql stable security definer set search_path='' as $
+language sql stable security definer set search_path='' as $$
 select r.id,r.status,r.submitted_at,r.due_at from pharmacy.requests r join pharmacy.employees e on e.company_id=r.company_id and e.user_id=r.created_by join pharmacy.companies c on c.id=e.company_id where e.user_id=auth.uid() and c.active order by r.submitted_at desc
-$;
+$$;
 revoke all on function pharmacy.company_counts(),pharmacy.employee_requests() from public,anon,authenticated;
 create function pharmacy.doctor_queue() returns table(id uuid,status text,priority boolean,submitted_at timestamptz,due_at timestamptz)
-language sql stable security definer set search_path='' as $
+language sql stable security definer set search_path='' as $$
 select r.id,r.status,r.priority,r.submitted_at,r.due_at from pharmacy.requests r
 where exists(select 1 from pharmacy.doctors d where d.user_id=auth.uid() and d.active)
 and ((r.status='submitted' and r.notify_at<=now()) or (r.assigned_to=auth.uid() and r.status='assigned'))
 order by (r.notify_at>r.submitted_at) desc,r.priority desc,r.due_at
-$;
+$$;
 create function pharmacy.doctor_detail(p_id uuid) returns jsonb
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare result jsonb;
 begin
  select to_jsonb(r) into result from pharmacy.requests r join pharmacy.doctors d on d.user_id=r.assigned_to where r.id=p_id and d.user_id=auth.uid() and d.active;
  if result is null then raise exception 'Unauthorized'; end if;
  insert into pharmacy.request_events(request_id,actor,event) values(p_id,auth.uid(),'read');
  return result;
-end $;
+end $$;
 revoke all on function pharmacy.doctor_queue(),pharmacy.doctor_detail(uuid) from public,anon,authenticated;
 commit;
