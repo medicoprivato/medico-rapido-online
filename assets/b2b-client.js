@@ -108,6 +108,20 @@ async function init(){
   if(identity.role!==desired){msg('Questo account non è abilitato a questa area.',true);return}
   auth.hidden=true;content.hidden=false;fill($('#welcome'),identity.name||'Area riservata');
   await refreshList();
+ if(desired==='admin')await adminPanel();
  }catch(e){msg(e.message,true)}
 }
 init();
+
+async function adminPanel(){
+ const section=make('section',content);make('h2',section,'Gestione organizzazioni e medici');
+ const snapshot=await call('admin_list');
+ make('p',section,'Consultazioni: '+snapshot.total+' · Ritardi: '+snapshot.late);
+ for(const [role,key] of [['farmacia','pharmacies'],['azienda','companies'],['medico','doctors']]){
+ make('h3',section,role);
+ for(const item of snapshot[key]||[]){
+ const row=make('article',section);make('p',row,item.name+' · '+(item.active?'Attivo':'Sospeso'));
+ actionButton(row,item.active?'Sospendi':'Attiva',async()=>{await call('admin',{operation:'set_active',data:{role,id:item.id,active:!item.active}});section.remove();await adminPanel()});
+ }
+ }
+}
