@@ -47,4 +47,24 @@ alter table pharmacy.pharmacies add column vat_number text, add column address t
 create table pharmacy.monthly_usage(id uuid primary key default gen_random_uuid(),pharmacy_id uuid references pharmacy.pharmacies(id),company_id uuid references pharmacy.companies(id),month_start date not null,used integer not null default 0 check(used>=0),check((pharmacy_id is null) <> (company_id is null)),unique nulls not distinct(pharmacy_id,company_id,month_start));
 do $ declare t text; begin foreach t in array array['companies','company_users','employees','monthly_usage'] loop execute format('alter table pharmacy.%I enable row level security',t); execute format('alter table pharmacy.%I force row level security',t); end loop; end $;
 revoke all on all tables in schema pharmacy from public,anon,authenticated;
+create function pharmacy.submit_request(p_clinical jsonb,p_consent_version text,p_consent boolean) returns uuid
+language plpgsql security definer set search_path='' as $
+declare actor uuid:=auth.uid(); ph uuid; co uuid; lim integer; pl text; used_count integer; m date; received timestamptz:=now(); available timestamptz; localtime timestamp; rid uuid;
+begin
+ if actor is null or p_consent is distinct from true or p_consent_version is null then raise exception 'Unauthorized'; end if;
+ if p_clinical::text ~* 'dolore (al petto|toracico)|non respira|perdita di coscienza|convulsioni|emorragia|paralisi|pensieri di farsi del male|idee di suicidio|difficoltà a respirare|overdose|avvelenamento' then raise exception 'Emergency'; end if;
+ select p.id,p.quota,p.plan into ph,lim,pl from pharmacy.pharmacies p join pharmacy.pharmacy_users u on u.pharmacy_id=p.id where u.user_id=actor and p.active for update of p;
+ if ph is null then select c.id,c.quota,c.plan into co,lim,pl from pharmacy.companies c join pharmacy.employees e on e.company_id=c.id where e.user_id=actor and c.active for update of c; end if;
+ if ph is null and co is null then raise exception 'Unauthorized'; end if;
+ m:=date_trunc('month',received at time zone 'Europe/Rome')::date;
+ insert into pharmacy.monthly_usage(pharmacy_id,company_id,month_start) values(ph,co,m) on conflict do nothing;
+ update pharmacy.monthly_usage set used=used+1 where pharmacy_id is not distinct from ph and company_id is not distinct from co and month_start=m and used<lim returning used into used_count;
+ if used_count is null then raise exception 'Quota exceeded'; end if;
+ localtime:=received at time zone 'Europe/Rome';
+ available:=case when localtime::time<time '09:00' then (localtime::date+time '09:00') at time zone 'Europe/Rome' when localtime::time>=time '20:00' then (localtime::date+1+time '09:00') at time zone 'Europe/Rome' else received end;
+ insert into pharmacy.requests(pharmacy_id,company_id,created_by,clinical,consent_at,consent_version,priority,notify_at,due_at) values(ph,co,actor,p_clinical,received,p_consent_version,pl in ('Premium','Grande'),available,case when pl='Premium' then available+interval '1 hour' when pl='Grande' then available+interval '4 hours' else received+interval '24 hours' end) returning id into rid;
+ insert into pharmacy.request_events(request_id,actor,event) values(rid,actor,'submitted');
+ return rid;
+end $;
+revoke all on function pharmacy.submit_request(jsonb,text,boolean) from public,anon,authenticated;
 commit;
