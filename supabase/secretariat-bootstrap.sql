@@ -67,4 +67,14 @@ begin
  return rid;
 end $;
 revoke all on function pharmacy.submit_request(jsonb,text,boolean) from public,anon,authenticated;
+create function pharmacy.company_counts() returns table(registered bigint,used bigint,quota integer)
+language sql stable security definer set search_path='' as $
+select (select count(*) from pharmacy.employees e where e.company_id=c.id),coalesce((select sum(m.used) from pharmacy.monthly_usage m where m.company_id=c.id and m.month_start=date_trunc('month',now() at time zone 'Europe/Rome')::date),0),c.quota
+from pharmacy.companies c join pharmacy.company_users u on u.company_id=c.id where u.user_id=auth.uid() and c.active
+$;
+create function pharmacy.employee_requests() returns table(id uuid,status text,submitted_at timestamptz,due_at timestamptz)
+language sql stable security definer set search_path='' as $
+select r.id,r.status,r.submitted_at,r.due_at from pharmacy.requests r join pharmacy.employees e on e.company_id=r.company_id and e.user_id=r.created_by join pharmacy.companies c on c.id=e.company_id where e.user_id=auth.uid() and c.active order by r.submitted_at desc
+$;
+revoke all on function pharmacy.company_counts(),pharmacy.employee_requests() from public,anon,authenticated;
 commit;
