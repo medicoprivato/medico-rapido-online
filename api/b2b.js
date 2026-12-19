@@ -28,7 +28,7 @@ async function makePdf(clinical,doctor,assessment,indications,id,submitted){
  const doc=await PDFDocument.create();const font=await doc.embedFont(StandardFonts.Helvetica);
  const bold=await doc.embedFont(StandardFonts.HelveticaBold);const pages=[];let page,y;
  const next=()=>{page=doc.addPage([595,842]);pages.push(page);y=798};
- const clean=s=>String(s??'').normalize('NFKD').replace(/[^\x20-\x7e\u00a0-\u00ff]/g,' ').replace(/\s+/g,' ').trim();
+ const clean=s=>String(s??'').normalize('NFC').replace(/[^\x20-\x7e\u00a0-\u00ff]/g,' ').replace(/\s+/g,' ').trim();
  function write(label,value,strong=false){
   const text=clean(label+(value===undefined?'':': '+value));const width=92;let remaining=text;
   while(remaining){if(y<65)next();let chunk=remaining.slice(0,width);if(chunk.length===width&&remaining.length>width){const cut=chunk.lastIndexOf(' ');if(cut>15)chunk=chunk.slice(0,cut)}page.drawText(chunk,{x:44,y,size:strong?12:10,font:strong?bold:font,color:rgb(.08,.16,.24)});y-=strong?21:16;remaining=remaining.slice(chunk.length).trim()}
@@ -37,9 +37,9 @@ async function makePdf(clinical,doctor,assessment,indications,id,submitted){
  next();
  write('MEDICO SUBITO',undefined,true);
  write('Consulto medico scritto',undefined,true);
- write('Medico',doctor?.name||'Dott.ssa Anna Maria Ferri');
- write('Iscrizione ordine',doctor?.medical_order||'Ordine dei Medici di Frosinone');
- write('Numero iscrizione',doctor?.registration||'3363');
+ write('Medico',doctor.name);
+ write('Iscrizione ordine',doctor.medical_order);
+ write('Numero iscrizione',doctor.registration);
  write('Codice verifica',id);
  write('Richiesta',new Date(submitted).toLocaleString('it-IT',{timeZone:'Europe/Rome'}));
  write('Risposta',new Date().toLocaleString('it-IT',{timeZone:'Europe/Rome'}));
@@ -127,15 +127,16 @@ export default async function handler(req,res){
   if(action==='complete'){
    if(identity.role!=='medico')return res.status(403).end();
    const assessment=String(body.assessment||'').trim(),indications=String(body.indications||'').trim();
-   if(!body.confirmed||assessment.length<8||indications.length<8||assessment.length>8000||indications.length>8000)return res.status(422).json({error:'Conferma e valutazione complete obbligatorie'});
+   if(body.confirmed!==true||assessment.length<8||indications.length<8||assessment.length>8000||indications.length>8000)return res.status(422).json({error:'Conferma e valutazione complete obbligatorie'});
    const detail=await rpc(token,'detail',{p_id:id});
    if(detail.status!=='assigned'||detail.assignedTo!==auth.user.id)return res.status(403).end();
+   if(!identity.name||!identity.medical_order||!identity.registration)return res.status(422).json({error:'Anagrafica professionale incompleta'});
    const pdf=await makePdf(detail.clinical,identity,assessment,indications,id,detail.submittedAt);
    const key='responses/'+id+'.pdf';
    const uploaded=await admin.storage.from('b2b-private').upload(key,pdf,{contentType:'application/pdf',upsert:false});
    if(uploaded.error)throw new Error('Salvataggio PDF non riuscito');
    let done=false;
-   try{done=await rpc(token,'complete',{p_id:id,p_pdf_key:key})}catch(e){await admin.storage.from('b2b-private').remove([key]);throw e}
+   try{done=await rpc(token,'complete',{p_id:id,p_pdf_key:key})}catch(e){throw e}
    if(!done){await admin.storage.from('b2b-private').remove([key]);return res.status(409).json({error:'Richiesta non assegnata'})}
    return res.status(200).json({completed:true});
   }
