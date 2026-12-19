@@ -61,7 +61,7 @@ begin
  update pharmacy.monthly_usage set used=used+1 where pharmacy_id is not distinct from ph and company_id is not distinct from co and month_start=m and used<lim returning used into used_count;
  if used_count is null then raise exception 'Quota exceeded'; end if;
  localtime:=received at time zone 'Europe/Rome';
- available:=case when localtime::time<time '09:00' then (localtime::date+time '09:00') at time zone 'Europe/Rome' when localtime::time>=time '20:00' then (localtime::date+1+time '09:00') at time zone 'Europe/Rome' else received end;
+ available:=case when pl not in ('Premium','Grande') then received when localtime::time<time '09:00' then (localtime::date+time '09:00') at time zone 'Europe/Rome' when localtime::time>=time '20:00' then (localtime::date+1+time '09:00') at time zone 'Europe/Rome' else received end;
  insert into pharmacy.requests(pharmacy_id,company_id,created_by,clinical,consent_at,consent_version,priority,notify_at,due_at) values(ph,co,actor,p_clinical,received,p_consent_version,pl in ('Premium','Grande'),available,case when pl='Premium' then available+interval '1 hour' when pl='Grande' then available+interval '4 hours' else received+interval '24 hours' end) returning id into rid;
  insert into pharmacy.request_events(request_id,actor,event) values(rid,actor,'submitted');
  return rid;
