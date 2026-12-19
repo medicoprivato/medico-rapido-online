@@ -1,0 +1,5 @@
+insert into pharmacy.service_control(id,enabled) values(true,true) on conflict (id) do update set enabled=true;
+insert into auth.users(id,email) values ('00000000-0000-0000-0000-00000000000a','a@x'),('00000000-0000-0000-0000-00000000000b','b@x'),('00000000-0000-0000-0000-0000000000d1','d1@x'),('00000000-0000-0000-0000-0000000000d2','d2@x');
+insert into pharmacy.pharmacies(id,name,city,province,plan,quota,active) values ('10000000-0000-0000-0000-00000000000a','Farm A','Como','CO','Base',50,true),('10000000-0000-0000-0000-00000000000b','Farm B','Trento','TN','Premium',50,true);
+insert into pharmacy.pharmacy_users values ('00000000-0000-0000-0000-00000000000a','10000000-0000-0000-0000-00000000000a'),('00000000-0000-0000-0000-00000000000b','10000000-0000-0000-0000-00000000000b');
+insert into pharmacy.doctors(user_id,name,medical_order,registration,active) values ('00000000-0000-0000-0000-0000000000d1','Doc1','OMCeO','1',true),('00000000-0000-0000-0000-0000000000d2','Doc2','OMCeO','2',true);

@@ -1,0 +1,8 @@
+Collaudo locale del database B2B (dati fittizi, nessun dato reale).
+
+Esecuzione su PostgreSQL 16 locale:
+1. createdb t && psql -d t -f tests/db/00-supabase-stub.sql
+2. applicare in ordine supabase/migrations/*.sql (pg_cron/pg_net disponibili solo su Supabase: saltare 202612190004 in locale)
+3. psql -d t -f tests/db/10-seed-fittizio.sql && psql -d t -At -f tests/db/20-isolamento.sql
+
+Esito atteso: A vede 1 richiesta; richiesta con parola di pericolo bloccata (Emergency); B non vede le richieste di A (lista vuota, dettaglio Unauthorized, tabella non accessibile); utente anonimo respinto; D1 prende in carico (t), D2 respinto (f) e senza accesso al dettaglio; notifiche in coda senza dati clinici; eventi di accesso registrati.
