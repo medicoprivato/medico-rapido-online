@@ -19,6 +19,7 @@ export default async function handler(req, res) {
   try {
     const params = new URLSearchParams({
       "payment_method_types[0]": "card",
+      "payment_method_types[1]": "paypal",
       "mode": "payment",
       "customer_creation": "always",
       "customer_email": email,
@@ -37,15 +38,23 @@ export default async function handler(req, res) {
       "metadata[terms_accepted_at]": termsAcceptedAt,
       "tax_id_collection[enabled]": "true"
     });
-    const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    const create = body => fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${secretKey}`,
         "Content-Type": "application/x-www-form-urlencoded"
       },
-      body: params.toString()
+      body
     });
-    const session = await response.json();
+    let response = await create(params.toString());
+    let session = await response.json();
+    // Se PayPal non è attivo sull'account Stripe, il pagamento con carta resta sempre disponibile.
+    if (!response.ok || !session.url) {
+      console.error("Stripe checkout con PayPal:", session.error?.message || response.status);
+      params.delete("payment_method_types[1]");
+      response = await create(params.toString());
+      session = await response.json();
+    }
     if (!response.ok || !session.url) {
       console.error("Stripe checkout:", session.error?.message || response.status);
       return res.status(502).json({ error: "Pagamento non disponibile, riprova." });
