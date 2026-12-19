@@ -10,6 +10,8 @@ const clean=(value,limit=1000)=>String(value||"").trim().slice(0,limit);
 const escapeHtml=value=>clean(value,8000).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
 const answer=value=>value?.answer==="no"?"Nessuno/a":clean(value?.detail,1500);
 export default async function handler(req,res){
+  if(req.query?.__visit_route==='1'){const {default:track}=await import('../lib/track-visit.js');return track(req,res);}
+
   res.setHeader("Cache-Control","no-store, private");
   if(req.method!=="POST")return res.status(405).json({error:"Metodo non consentito."});
   const body=req.body||{};
