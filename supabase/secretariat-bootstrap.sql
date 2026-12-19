@@ -45,7 +45,7 @@ alter table pharmacy.requests add column company_id uuid references pharmacy.com
 alter table pharmacy.requests add constraint request_owner check ((pharmacy_id is null) <> (company_id is null));
 alter table pharmacy.pharmacies add column vat_number text, add column address text;
 create table pharmacy.monthly_usage(id uuid primary key default gen_random_uuid(),pharmacy_id uuid references pharmacy.pharmacies(id),company_id uuid references pharmacy.companies(id),month_start date not null,used integer not null default 0 check(used>=0),check((pharmacy_id is null) <> (company_id is null)),unique nulls not distinct(pharmacy_id,company_id,month_start));
-do $ declare t text; begin foreach t in array array['companies','company_users','employees','monthly_usage'] loop execute format('alter table pharmacy.%I enable row level security',t); execute format('alter table pharmacy.%I force row level security',t); end loop; end $$;
+do $$ declare t text; begin foreach t in array array['companies','company_users','employees','monthly_usage'] loop execute format('alter table pharmacy.%I enable row level security',t); execute format('alter table pharmacy.%I force row level security',t); end loop; end $$;
 revoke all on all tables in schema pharmacy from public,anon,authenticated;
 create function pharmacy.submit_request(p_clinical jsonb,p_consent_version text,p_consent boolean) returns uuid
 language plpgsql security definer set search_path='' as $$
