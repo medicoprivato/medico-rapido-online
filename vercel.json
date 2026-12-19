@@ -3,6 +3,10 @@
   "outputDirectory": ".",
   "rewrites": [
     {
+      "source": "/api/track-visit",
+      "destination": "/api/patient-preview-email?__visit_route=1"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/:path*"
     }
