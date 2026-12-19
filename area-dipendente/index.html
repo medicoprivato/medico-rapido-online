@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<title>Area Dipendente · Medico Subito</title>
+<style>*,*:before,*:after{box-sizing:border-box}body{margin:0;background:#effafa;color:#133344;font:16px/1.55 system-ui,sans-serif}header,main,footer{max-width:1000px;margin:auto;padding:20px}header{display:flex;justify-content:space-between;align-items:center}a{color:#086b73}h1{font-size:1.85rem}h2{font-size:1.3rem}section,.case{padding:20px;background:white;border:1px solid #d3e9e9;border-radius:14px;margin:16px 0;box-shadow:0 2px 9px #153b4510}label{display:block;margin:14px 0 6px;font-weight:600}input,textarea,select{display:block;width:100%;padding:11px;border:1px solid #a3bcc0;border-radius:8px;font:inherit}textarea{min-height:100px}input[type=checkbox]{width:auto;display:inline-block}button{cursor:pointer;background:#096a71;color:#fff;border:0;border-radius:9px;padding:12px 18px;font-weight:700;margin:10px 4px 10px 0}button:disabled{opacity:.5}small{display:block}#message{font-weight:700;min-height:32px}.small-btn{font-size:.87rem;padding:8px 12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f8f8;padding:16px;border-radius:9px}section[hidden],div[hidden]{display:none}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 20px}</style>
+</head><body data-role="dipendente"><header><a href="/">Medico Subito</a><button id="logout" type="button">Esci</button></header>
+<main><h1>Area riservata Dipendente</h1><p id="message" role="status" aria-live="polite"></p>
+<section id="auth"><h2>Accesso tramite email</h2><p>Riceverai un collegamento personale per accedere senza password.</p><form id="login-form"><label for="email">Indirizzo email</label><input id="email" type="email" autocomplete="email" required><button type="submit">Invia collegamento di accesso</button></form></section>
+<div id="content" hidden><section><h2 id="welcome"></h2><h3>Richieste e attività</h3><div id="requests"></div></section>
+<section><h2>Nuova richiesta di consulto scritto</h2><p>Il servizio non è destinato alle urgenze. Per dolore al petto, difficoltà respiratoria, perdita di coscienza o altri sintomi di pericolo chiamare subito il 112.</p>
+<form id="consult-form"><div class="cols"><div><label>Nome del paziente *</label><input name="firstName" maxlength="100" required></div><div><label>Cognome *</label><input name="lastName" maxlength="100" required></div>
+<div><label>Data di nascita *</label><input name="birthDate" type="date" required></div><div><label>Sesso *</label><select name="sex" required><option value="">Seleziona</option><option value="F">Femmina</option><option value="M">Maschio</option><option value="Altro">Altro</option></select></div>
+<div><label>Telefono</label><input name="phone" type="tel" maxlength="50"></div><div><label>Durata dei sintomi</label><input name="duration" maxlength="150"></div>
+<div><label>Temperatura, se misurata</label><input name="temperature"></div><div><label>Pressione arteriosa, se misurata</label><input name="pressure"></div><div><label>Frequenza cardiaca, se misurata</label><input name="heartRate"></div><div><label>Saturazione O₂, se misurata</label><input name="saturation"></div></div>
+<label>Sintomi *</label><textarea name="symptoms" required maxlength="3000"></textarea>
+<label>Quesito al medico *</label><textarea name="reason" required maxlength="3000"></textarea>
+<label>Malattie o precedenti clinici</label><textarea name="history" maxlength="2000"></textarea><label>Farmaci assunti</label><textarea name="medications" maxlength="1500"></textarea>
+<label>Allergie</label><textarea name="allergies" maxlength="1500"></textarea><label>Gravidanza o allattamento, se pertinente</label><input name="pregnancy" maxlength="300">
+<label><input type="checkbox" name="consent" required> Il cliente ha letto l'informativa e acconsente al consulto e al trattamento dei dati</label>
+<p><small>Per il dipendente, la dichiarazione di consenso è resa per sé. Nessuna richiesta urgente viene gestita tramite questa piattaforma.</small></p>
+<button type="submit">Invia richiesta</button></form></section>
+
+</div></main><footer><small>Medico Subito · Area riservata · Dati sanitari accessibili soltanto agli utenti autorizzati. Consulto scritto a distanza; per emergenze contattare il 112.</small></footer>
+<script src="/assets/b2b-client.js" defer></script></body></html>
