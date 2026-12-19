@@ -77,4 +77,21 @@ language sql stable security definer set search_path='' as $
 select r.id,r.status,r.submitted_at,r.due_at from pharmacy.requests r join pharmacy.employees e on e.company_id=r.company_id and e.user_id=r.created_by join pharmacy.companies c on c.id=e.company_id where e.user_id=auth.uid() and c.active order by r.submitted_at desc
 $;
 revoke all on function pharmacy.company_counts(),pharmacy.employee_requests() from public,anon,authenticated;
+create function pharmacy.doctor_queue() returns table(id uuid,status text,priority boolean,submitted_at timestamptz,due_at timestamptz)
+language sql stable security definer set search_path='' as $
+select r.id,r.status,r.priority,r.submitted_at,r.due_at from pharmacy.requests r
+where exists(select 1 from pharmacy.doctors d where d.user_id=auth.uid() and d.active)
+and ((r.status='submitted' and r.notify_at<=now()) or (r.assigned_to=auth.uid() and r.status='assigned'))
+order by (r.notify_at>r.submitted_at) desc,r.priority desc,r.due_at
+$;
+create function pharmacy.doctor_detail(p_id uuid) returns jsonb
+language plpgsql security definer set search_path='' as $
+declare result jsonb;
+begin
+ select to_jsonb(r) into result from pharmacy.requests r join pharmacy.doctors d on d.user_id=r.assigned_to where r.id=p_id and d.user_id=auth.uid() and d.active;
+ if result is null then raise exception 'Unauthorized'; end if;
+ insert into pharmacy.request_events(request_id,actor,event) values(p_id,auth.uid(),'read');
+ return result;
+end $;
+revoke all on function pharmacy.doctor_queue(),pharmacy.doctor_detail(uuid) from public,anon,authenticated;
 commit;
