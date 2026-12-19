@@ -2,7 +2,7 @@ import {createClient} from '@supabase/supabase-js';
 import {danger,enabled} from '../lib/pharmacy-secretariat.mjs';
 import {validateSubmission} from '../lib/b2b-rules.mjs';
 
-const RPC={session:'b2b_identity',list:'b2b_requests',submit:'b2b_submit',claim:'b2b_claim',detail:'b2b_detail',complete:'b2b_complete',pdf:'b2b_pdf_key'};
+const RPC={session:'b2b_identity',list:'b2b_requests',submit:'b2b_submit',claim:'b2b_claim',detail:'b2b_detail',complete:'b2b_complete',pdf:'b2b_pdf_key',enroll:'b2b_enroll',admin:'b2b_admin_manage',admin_list:'b2b_admin_snapshot'};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PUBLIC_ORIGIN='https://www.medicosubitoitalia.com';
 function safeError(e){return String(e?.message||e).slice(0,100)}
@@ -10,7 +10,7 @@ async function mail(to,kind,priority,dueAt){
  if(!to||!process.env.GMAIL_USER||!process.env.GMAIL_APP_PASSWORD)return false;
  const nodemailer=(await import('nodemailer')).default;
  const transport=nodemailer.createTransport({service:'gmail',auth:{user:process.env.GMAIL_USER,pass:process.env.GMAIL_APP_PASSWORD}});
- const title=kind==='ready'?'Risposta disponibile in area riservata':'Nuova richiesta in coda';
+ const title=kind==='ready'?'Risposta disponibile in area riservata':kind==='doctor-reminder'?'Richiesta medica in scadenza':kind==='admin-late'?'Richiesta in ritardo':'Nuova richiesta in coda';
  const due=dueAt?new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',dateStyle:'short',timeStyle:'short'}).format(new Date(dueAt)):'';
  await transport.sendMail({from:process.env.GMAIL_USER,to,subject:'Medico Subito – '+title,text:kind==='ready'?'La risposta è disponibile nella tua area riservata. '+PUBLIC_ORIGIN+'/area-farmacia':title+'. Priorità '+(priority?'alta':'ordinaria')+'. Scadenza: '+due+'. Accedi a '+PUBLIC_ORIGIN+'/area-medico'});
  return true;
@@ -60,7 +60,25 @@ export default async function handler(req,res){
  if(!enabled())return res.status(404).json({error:'Servizio non disponibile'});
  if(req.method!=='POST')return res.status(405).end();
  const action=String(req.query?.action||'');
- if(!['session','list','submit','claim','detail','complete','pdf','check-emergency'].includes(action))return res.status(404).end();
+ if(!['session','list','submit','claim','detail','complete','pdf','check-emergency','enroll','admin','admin_list','tick'].includes(action))return res.status(404).end();
+ if(action==='tick'){
+  const secret=process.env.B2B_TICK_SECRET;
+  if(!secret||secret.length<32||req.headers['x-b2b-tick-secret']!==secret)return res.status(403).end();
+  try{
+   const admin=createAdmin();
+   const {error:fillError}=await admin.rpc('b2b_outbox_fill');if(fillError)throw fillError;
+   const {data:rows,error:batchError}=await admin.rpc('b2b_outbox_batch');if(batchError)throw batchError;
+   let sent=0;
+   for(const row of rows||[]){
+    const {data:userData,error:userError}=await admin.auth.admin.getUserById(row.recipient);
+    if(userError||!userData?.user?.email)continue;
+    try{if(await mail(userData.user.email,row.kind,row.priority,row.due_at)){
+      const {error:sentError}=await admin.rpc('b2b_outbox_sent',{p_id:row.id});if(!sentError)sent++;
+    }}catch{}
+   }
+   return res.status(200).json({processed:sent,pending:(rows||[]).length-sent});
+  }catch{return res.status(503).json({error:'Notifiche non disponibili'})}
+ }
  const token=/^Bearer (\S+)$/.exec(req.headers.authorization||'')?.[1];
  if(!token)return res.status(401).json({error:'Accesso richiesto'});
  const body=req.body&&typeof req.body==='object'&&!Array.isArray(req.body)?req.body:{};
@@ -69,7 +87,19 @@ export default async function handler(req,res){
   const {data:auth,error:authError}=await admin.auth.getUser(token);
   if(authError||!auth?.user)return res.status(401).json({error:'Sessione non valida'});
   const identity=await rpc(token,'session');
+  if(action==='enroll'){
+   if(!body.code||String(body.code).length>128)return res.status(422).json({error:'Codice aziendale non valido'});
+   const result=await rpc(token,'enroll',{p_code:String(body.code)});
+   return res.status(200).json({enrolled:result});
+  }
   if(!identity?.active)return res.status(403).json({error:'Account non attivo'});
+  if(action==='admin'||action==='admin_list'){
+   if(identity.role!=='admin')return res.status(403).end();
+   if(action==='admin_list')return res.status(200).json(await rpc(token,'admin_list'));
+   const allowed=['create_pharmacy','create_company','assign_user','set_active'];
+   if(!allowed.includes(body.operation))return res.status(422).end();
+   return res.status(200).json(await rpc(token,'admin',{p_action:body.operation,p_data:body.data||{}}));
+  }
   if(action==='session')return res.status(200).json({role:identity.role,name:identity.name||'',plan:identity.plan||''});
   if(action==='check-emergency'){
    const urgent=danger(Object.values(body).filter(v=>typeof v==='string').join(' '));
