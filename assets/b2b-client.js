@@ -121,6 +121,15 @@ async function adminPanel(){
  const section=make('section',content);make('h2',section,'Gestione organizzazioni e medici');
  const snapshot=await call('admin_list');
  make('p',section,'Consultazioni: '+snapshot.total+' · Ritardi: '+snapshot.late);
+ const nc=make('form',section);make('h3',nc,'Nuova azienda (4 € al mese per dipendente)');
+ make('label',nc,'Ragione sociale');const cn=make('input',nc);cn.required=true;cn.minLength=2;
+ make('label',nc,'Numero di dipendenti nel contratto (minimo 10)');const ce=make('input',nc);ce.type='number';ce.min='10';ce.required=true;
+ const cp=make('p',nc,'');ce.addEventListener('input',()=>{const n=Number(ce.value)||0;fill(cp,n>=10?'Canone: '+(n*4).toLocaleString('it-IT')+' € al mese · consulti compresi: '+Math.max(5,Math.ceil(n/4))+' al mese'+(n>100?' · risposta prioritaria entro 4 ore':''):'')});
+ make('button',nc,'Crea azienda');
+ nc.addEventListener('submit',async e=>{e.preventDefault();const n=Math.floor(Number(ce.value));if(!(n>=10))return msg('Minimo 10 dipendenti.',true);
+  const a=new Uint8Array(12);crypto.getRandomValues(a);const code=Array.from(a,b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('').replace(/(.{4})(?=.)/g,'$1-');
+  const r=await call('admin',{operation:'create_company',data:{name:cn.value.trim(),plan:n>100?'Grande':n>20?'Media':'Piccola',employee_limit:n,quota:Math.max(5,Math.ceil(n/4)),code}});
+  if(r&&r.ok){fill(cp,'Azienda creata (sospesa finché non la attivi). Codice per i dipendenti, da consegnare all\'azienda: '+code+' — annotalo ora, non sarà più visibile.');nc.reset()}});
  for(const [role,key] of [['farmacia','pharmacies'],['azienda','companies'],['medico','doctors']]){
  make('h3',section,role);
  for(const item of snapshot[key]||[]){
