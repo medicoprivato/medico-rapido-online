@@ -2166,6 +2166,7 @@ textarea{min-height:120px;resize:none}
     <div class="card" style="margin-bottom:10px"><div class="blk-lbl" style="color:var(--txt-s)">Risposta medica (modifica se necessario)</div><textarea class="reply-area" id="dc-reply" placeholder="La bozza AI apparirà automaticamente. Modifica prima di firmare."></textarea></div>
     <button class="sign-btn" id="sign-btn" onclick="inviaRisposta()" disabled>⏳ Preparazione bozza...</button>
     <button class="btn btn-o" style="height:44px;font-size:14px;margin-bottom:20px" onclick="showScreen('s-doc-dash')">← Torna alla lista</button>
+    <button class="btn btn-o" id="dc-close-btn" style="height:44px;font-size:14px;margin-bottom:20px" onclick="segnaGestita()">✔️ Segna come gestita fuori piattaforma (nessuna email al paziente)</button>
     <div class="sent-ok" id="dc-sent"><div style="font-size:1.2rem;margin-bottom:4px">✅</div><div style="color:var(--ok);font-weight:700;font-size:14px;margin-bottom:3px">Risposta inviata!</div><p id="dc-sent-msg" style="font-size:13px;color:#166534"></p></div>
   </div>
 </div>
@@ -3051,7 +3052,7 @@ async function loadCases(filter){
       cont.innerHTML='<div style="padding:16px;color:var(--err);font-size:15px">Errore caricamento: '+msg+'. Riprova tra un minuto.</div>';
       return;
     }
-    const pending=allCases.filter(c=>!c.risposta_medico);
+    const pending=allCases.filter(c=>!c.risposta_medico&&c.stato!=='gestito');
     document.getElementById('doc-count').textContent=pending.length+' in attesa';
     let filtered=filter==='pending'?pending:allCases;
     if(filtered.length===0){
@@ -3059,12 +3060,12 @@ async function loadCases(filter){
       return;
     }
     cont.innerHTML=filtered.map(c=>{
-      const done=!!c.risposta_medico,hf=c.allegati&&c.allegati.length>0;
+      const gest=!c.risposta_medico&&c.stato==='gestito',done=!!c.risposta_medico||gest,hf=c.allegati&&c.allegati.length>0;
       return `<div class="case-card ${!done?'pending':''}" onclick="openCase('${c.id}')">
         <div class="case-nm">${c.patient_name||'-'} ${hf?'📎':''}</div>
         <div class="case-meta">${c.tipo||'consulto'} · ${new Date(c.created_at).toLocaleDateString('it-IT')} · ${c.email||''}</div>
         <div class="case-prev">${(c.patient_text||'').slice(0,110)}...</div>
-        <div class="${done?'bdg-ok':'bdg-att'}">${done?'✅ Risposta inviata':'⏳ In attesa di risposta'}</div>
+        <div class="${done?'bdg-ok':'bdg-att'}">${gest?'✔️ Gestita fuori piattaforma':(done?'✅ Risposta inviata':'⏳ In attesa di risposta')}</div>
       </div>`;
     }).join('');
   }catch(e){cont.innerHTML='<div style="padding:16px;color:var(--err);font-size:15px">Errore caricamento: '+e.message+'</div>';}
@@ -3185,6 +3186,17 @@ medicosubitoitalia.com
   }
 }
 
+async function segnaGestita(){
+  const caseId=currentCaseId; if(!caseId)return;
+  const b=document.getElementById('dc-close-btn'); b.disabled=true; b.textContent='Salvataggio...';
+  try{
+    const r=await fetch('/api/submit-medical-request',{method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+DOC_PWD},body:JSON.stringify({id:caseId,chiudi:true})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const c=allCases.find(x=>String(x.id)===String(caseId)); if(c)c.stato='gestito';
+    b.textContent='✔️ Segnata come gestita';
+    showScreen('s-doc-dash'); loadCases('pending');
+  }catch(e){b.disabled=false;b.textContent='Errore, riprova';}
+}
 async function inviaRisposta(){
   const btn=document.getElementById('sign-btn');
   const txt=document.getElementById('dc-reply').value.trim();

@@ -170,7 +170,12 @@ export default async function handler(req, res) {
     const isDocAuth = Boolean(DOC_PASSWORD) && auth === `Bearer ${DOC_PASSWORD}`;
     if (!isDocAuth) return res.status(401).json({ error: "Non autorizzato" });
 
-    const { id, risposta_medico, stato, pdfBase64, nomeFile } = req.body;
+    const { id, risposta_medico, stato, pdfBase64, nomeFile, chiudi } = req.body;
+    if (id && chiudi === true) {
+      const { error: closeErr } = await supabase.from("consults").update({ stato: "gestito" }).eq("id", id);
+      if (closeErr) return res.status(500).json({ error: closeErr.message });
+      return res.status(200).json({ ok: true, chiusa: true });
+    }
     if (!id || !risposta_medico) return res.status(400).json({ error: "ID e risposta obbligatori" });
 
     const { data: consult } = await supabase.from("consults").select("*").eq("id", id).single();
