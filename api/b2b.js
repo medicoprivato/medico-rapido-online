@@ -61,7 +61,8 @@ export default async function handler(req,res){
  if(!enabled())return res.status(404).json({error:'Servizio non disponibile'});
  if(req.method!=='POST')return res.status(405).end();
  const action=String(req.query?.action||'');
- if(!['session','list','submit','claim','detail','complete','pdf','check-emergency','enroll','admin','admin_list','tick','video_start','video_link'].includes(action))return res.status(404).end();
+ if(!['session','list','submit','claim','detail','complete','pdf','check-emergency','enroll','admin','admin_list','tick','video_start','video_link','config'].includes(action))return res.status(404).end();
+ if(action==='config')return res.status(200).json({url:process.env.SUPABASE_URL||'',key:process.env.SUPABASE_PUBLISHABLE_KEY||''});
  if(action==='tick'){
   const secret=process.env.B2B_TICK_SECRET;
   if(!secret||secret.length<32||req.headers['x-b2b-tick-secret']!==secret)return res.status(403).end();

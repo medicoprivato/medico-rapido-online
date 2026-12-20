@@ -1,6 +1,16 @@
 // Medico Subito B2B private areas. No clinical information is stored in localStorage.
-const URL='https://dxfvdqtgsgnrjahlabga.supabase.co';
-const KEY='sb_publishable_CezOEfSX_DBF6vhv3DV6Bw_IC5fYcyT';
+const PROD_URL='https://dxfvdqtgsgnrjahlabga.supabase.co';
+const PROD_KEY='sb_publishable_CezOEfSX_DBF6vhv3DV6Bw_IC5fYcyT';
+let URL=PROD_URL,KEY=PROD_KEY,cfg=null;
+// The server says which Supabase project this deployment uses (test project on Preview, real one in Production).
+function loadConfig(){
+ if(!cfg)cfg=fetch('/api/b2b?action=config',{method:'POST',cache:'no-store'}).then(r=>r.json()).then(d=>{
+  const u=String(d.url||'').replace(/\/$/,'');
+  if(u&&d.key){URL=u;KEY=String(d.key)}
+  else if(u&&u!==PROD_URL)throw Error('Configurazione del servizio non disponibile');
+ });
+ return cfg;
+}
 const desired=document.body.dataset.role;
 const $=s=>document.querySelector(s);
 const msg=(s,urgent=false)=>{const el=$('#message');el.textContent=s;el.style.color=urgent?'#a31d1d':'#185c60'};
@@ -10,6 +20,7 @@ let token='',refresh='',identity={};
 function fill(el,text){el.textContent=safe(text);return el}
 function make(tag,parent,content){const el=document.createElement(tag);if(content!==undefined)fill(el,content);parent.append(el);return el}
 async function authRequest(path,body){
+ await loadConfig();
  const resp=await fetch(URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify(body)});
  const data=await resp.json().catch(()=>({}));
  if(!resp.ok)throw Error(data.msg||data.error_description||data.message||'Accesso non riuscito');
