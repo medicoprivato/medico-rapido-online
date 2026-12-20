@@ -1,14 +1,15 @@
 // Medico Subito B2B private areas. No clinical information is stored in localStorage.
 const PROD_URL='https://dxfvdqtgsgnrjahlabga.supabase.co';
 const PROD_KEY='sb_publishable_CezOEfSX_DBF6vhv3DV6Bw_IC5fYcyT';
-let URL=PROD_URL,KEY=PROD_KEY,cfg=null;
+let URL='',KEY='',cfg=null;
 // The server says which Supabase project this deployment uses (test project on Preview, real one in Production).
 function loadConfig(){
  if(!cfg)cfg=fetch('/api/b2b?action=config',{method:'POST',cache:'no-store'}).then(r=>r.json()).then(d=>{
   const u=String(d.url||'').replace(/\/$/,'');
   if(u&&d.key){URL=u;KEY=String(d.key)}
-  else if(u&&u!==PROD_URL)throw Error('Configurazione del servizio non disponibile');
- });
+  else if(u===PROD_URL){URL=PROD_URL;KEY=PROD_KEY}
+  else if(u!==PROD_URL)throw Error('Configurazione del servizio non disponibile');
+ }).catch(e=>{cfg=null;URL='';KEY='';throw Error('Configurazione del servizio non disponibile')});
  return cfg;
 }
 const desired=document.body.dataset.role;
