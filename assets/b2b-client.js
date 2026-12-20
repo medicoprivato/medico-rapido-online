@@ -66,6 +66,7 @@ function showItems(items){
    if(i.status==='submitted')actionButton(item,'La prendo io',async()=>{const x=await call('claim',{id:i.id});msg(x.claimed?'Richiesta presa in carico.':'Già assegnata.');await refreshList()});
    if(i.status==='assigned')actionButton(item,'Apri scheda',()=>openDetail(i.id));
   } else if(i.has_pdf){actionButton(item,'Scarica PDF',()=>openPdf(i.id))}
+  else if(i.status==='assigned'&&desired!=='azienda'){actionButton(item,'Entra nella videovisita',async()=>{const r=await call('video_link',{id:i.id});if(r.url)window.open(r.url,'_blank','noopener');else msg('Il medico non ha ancora avviato la videovisita. Riprova tra qualche istante.')})}
  });
 }
 function actionButton(parent,title,callback){const b=make('button',parent,title);b.type='button';b.className='small-btn';b.addEventListener('click',async()=>{b.disabled=true;try{await callback()}catch(e){msg(e.message,true)}finally{b.disabled=false}})}
@@ -81,13 +82,16 @@ async function openDetail(id){
  const result=await call('detail',{id});
  const d=$('#doctor-detail');d.hidden=false;
  fill($('#clinical-view'),Object.entries(result.clinical||{}).filter(([k])=>k!=='consent').map(([k,v])=>k+': '+String(v)).join('\n'));
- d.dataset.id=id;d.scrollIntoView({behavior:'smooth'});
+ d.dataset.id=id;
+ let v=$('#video-box');if(!v){v=document.createElement('div');v.id='video-box';$('#clinical-view').after(v)}
+ v.replaceChildren();actionButton(v,'Avvia videovisita',async()=>{const r=await call('video_start',{id});if(r.url){window.open(r.url,'_blank','noopener');msg('Videovisita avviata: il paziente può entrare dalla sua area riservata.')}});
+ d.scrollIntoView({behavior:'smooth'});
 }
 $('#doctor-form')?.addEventListener('submit',async e=>{
  e.preventDefault();
  const f=e.currentTarget;const id=$('#doctor-detail').dataset.id;
  if(!f.elements.namedItem('confirmed').checked){msg('Conferma medica obbligatoria.',true);return}
- try{const x=await call('complete',{id,assessment:f.elements.namedItem('assessment').value,indications:f.elements.namedItem('indications').value,confirmed:true});
+ try{const x=await call('complete',{id,assessment:f.elements.namedItem('assessment').value,indications:f.elements.namedItem('indications').value,prescription:f.elements.namedItem('prescription')?.value||'',confirmed:true});
  if(x.completed){msg('Risposta disponibile nell’area riservata.');$('#doctor-detail').hidden=true;f.reset();await refreshList()}}
  catch(err){msg(err.message,true)}
 });

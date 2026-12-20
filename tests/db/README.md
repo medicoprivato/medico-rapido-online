@@ -6,3 +6,5 @@ Esecuzione su PostgreSQL 16 locale:
 3. psql -d t -f tests/db/10-seed-fittizio.sql && psql -d t -At -f tests/db/20-isolamento.sql
 
 Esito atteso: A vede 1 richiesta; richiesta con parola di pericolo bloccata (Emergency); B non vede le richieste di A (lista vuota, dettaglio Unauthorized, tabella non accessibile); utente anonimo respinto; D1 prende in carico (t), D2 respinto (f) e senza accesso al dettaglio; notifiche in coda senza dati clinici; eventi di accesso registrati.
+
+Videovisita (30-videovisita.sql): prima dell'avvio nessun link; D1 assegnato avvia; D2 respinto; farmacia A vede il link; farmacia B e anonimo respinti.

@@ -2,7 +2,7 @@ import {createClient} from '@supabase/supabase-js';
 import {danger,enabled} from '../lib/pharmacy-secretariat.mjs';
 import {validateSubmission} from '../lib/b2b-rules.mjs';
 
-const RPC={session:'b2b_identity',list:'b2b_requests',submit:'b2b_submit',claim:'b2b_claim',detail:'b2b_detail',complete:'b2b_complete',pdf:'b2b_pdf_key',enroll:'b2b_enroll',admin:'b2b_admin_manage',admin_list:'b2b_admin_snapshot'};
+const RPC={video_start:'b2b_video_start',video_link:'b2b_video_link',session:'b2b_identity',list:'b2b_requests',submit:'b2b_submit',claim:'b2b_claim',detail:'b2b_detail',complete:'b2b_complete',pdf:'b2b_pdf_key',enroll:'b2b_enroll',admin:'b2b_admin_manage',admin_list:'b2b_admin_snapshot'};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PUBLIC_ORIGIN='https://www.medicosubitoitalia.com';
 function safeError(e){return String(e?.message||e).slice(0,100)}
@@ -23,7 +23,7 @@ async function rpc(token,action,payload={}){
  return data;
 }
 function createAdmin(){return createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})}
-async function makePdf(clinical,doctor,assessment,indications,id,submitted){
+async function makePdf(clinical,doctor,assessment,indications,id,submitted,prescription=''){
  const {PDFDocument,StandardFonts,rgb}=await import('pdf-lib');
  const doc=await PDFDocument.create();const font=await doc.embedFont(StandardFonts.Helvetica);
  const bold=await doc.embedFont(StandardFonts.HelveticaBold);const pages=[];let page,y;
@@ -50,6 +50,7 @@ async function makePdf(clinical,doctor,assessment,indications,id,submitted){
  write('Sintomi',clinical.symptoms);
  write('Valutazione medica',assessment);
  write('Indicazioni',indications);
+ if(prescription)write('Prescrizione',prescription);
  write('AVVERTENZA','Consulto a distanza basato sulle informazioni fornite, senza esame obiettivo. In caso di peggioramento o sintomi nuovi rivolgersi al medico o al 112.');
  write('Conferma','Testo esaminato e confermato dal medico. Questo PDF non costituisce una firma digitale qualificata.');
  return Buffer.from(await doc.save());
@@ -60,7 +61,7 @@ export default async function handler(req,res){
  if(!enabled())return res.status(404).json({error:'Servizio non disponibile'});
  if(req.method!=='POST')return res.status(405).end();
  const action=String(req.query?.action||'');
- if(!['session','list','submit','claim','detail','complete','pdf','check-emergency','enroll','admin','admin_list','tick'].includes(action))return res.status(404).end();
+ if(!['session','list','submit','claim','detail','complete','pdf','check-emergency','enroll','admin','admin_list','tick','video_start','video_link'].includes(action))return res.status(404).end();
  if(action==='tick'){
   const secret=process.env.B2B_TICK_SECRET;
   if(!secret||secret.length<32||req.headers['x-b2b-tick-secret']!==secret)return res.status(403).end();
@@ -118,6 +119,8 @@ export default async function handler(req,res){
   const id=body.id;
   if(action==='claim'){if(identity.role!=='medico')return res.status(403).end();return res.status(200).json({claimed:await rpc(token,'claim',{p_id:id})})}
   if(action==='detail')return res.status(200).json(await rpc(token,'detail',{p_id:id}));
+  if(action==='video_start'){if(identity.role!=='medico')return res.status(403).end();return res.status(200).json({url:await rpc(token,'video_start',{p_id:id})})}
+  if(action==='video_link')return res.status(200).json({url:await rpc(token,'video_link',{p_id:id})});
   if(action==='pdf'){
    const key=await rpc(token,'pdf',{p_id:id});
    const {data,error}=await admin.storage.from('b2b-private').createSignedUrl(key,60);
@@ -126,12 +129,12 @@ export default async function handler(req,res){
   }
   if(action==='complete'){
    if(identity.role!=='medico')return res.status(403).end();
-   const assessment=String(body.assessment||'').trim(),indications=String(body.indications||'').trim();
+   const assessment=String(body.assessment||'').trim(),indications=String(body.indications||'').trim(),prescription=String(body.prescription||'').trim().slice(0,4000);
    if(body.confirmed!==true||assessment.length<8||indications.length<8||assessment.length>8000||indications.length>8000)return res.status(422).json({error:'Conferma e valutazione complete obbligatorie'});
    const detail=await rpc(token,'detail',{p_id:id});
    if(detail.status!=='assigned'||detail.assignedTo!==auth.user.id)return res.status(403).end();
    if(!identity.name||!identity.medical_order||!identity.registration)return res.status(422).json({error:'Anagrafica professionale incompleta'});
-   const pdf=await makePdf(detail.clinical,identity,assessment,indications,id,detail.submittedAt);
+   const pdf=await makePdf(detail.clinical,identity,assessment,indications,id,detail.submittedAt,prescription);
    const key='responses/'+id+'.pdf';
    const uploaded=await admin.storage.from('b2b-private').upload(key,pdf,{contentType:'application/pdf',upsert:false});
    if(uploaded.error)throw new Error('Salvataggio PDF non riuscito');
