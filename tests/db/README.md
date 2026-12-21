@@ -8,3 +8,5 @@ Esecuzione su PostgreSQL 16 locale:
 Esito atteso: A vede 1 richiesta; richiesta con parola di pericolo bloccata (Emergency); B non vede le richieste di A (lista vuota, dettaglio Unauthorized, tabella non accessibile); utente anonimo respinto; D1 prende in carico (t), D2 respinto (f) e senza accesso al dettaglio; notifiche in coda senza dati clinici; eventi di accesso registrati.
 
 Videovisita (30-videovisita.sql): prima dell'avvio nessun link; D1 assegnato avvia; D2 respinto; farmacia A vede il link; farmacia B e anonimo respinti.
+
+Rafforzamento (40-hardening.sql, migrazione 202612210001): richiesta senza consenso o con consenso falso respinta (Consent required); vecchia funzione b2b_gateway rimossa (non esiste più, quindi nessuna chiusura senza PDF); azienda con meno di 10 dipendenti respinta (companies_min_10_employees); nell'area azienda le consultazioni del mese da 1 a 4 appaiono come "<5", da 5 in su con il numero.

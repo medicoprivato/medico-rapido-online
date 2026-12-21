@@ -85,7 +85,7 @@ function actionButton(parent,title,callback){const b=make('button',parent,title)
 async function refreshList(){
  const result=await call('list');
  if(desired==='azienda'){
-  const x=result.counts||{};fill($('#counts'),'Iscritti: '+(x.registered||0)+' · Consultazioni del mese: '+(x.used||0)+' · Quota: '+(x.quota||0));
+  const x=result.counts||{};fill($('#counts'),'Iscritti: '+(x.registered||0)+' · Consultazioni del mese: '+(x.used==='<5'?'meno di 5':(x.used||0))+' · Quota: '+(x.quota||0));
  }
  showItems(result.requests||[]);
 }
