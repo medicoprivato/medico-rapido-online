@@ -29,6 +29,8 @@ async function commercial(req,res,body){
 }
 
 export default async function handler(req,res){
+  if(req.query?.__visit_route==='1'){const {default:track}=await import('../lib/track-visit.js');return track(req,res);}
+
   res.setHeader("Cache-Control","no-store, private");
   if(req.method!=="POST")return res.status(405).json({error:"Metodo non consentito."});
   const body=req.body||{};

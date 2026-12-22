@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {deadline,urgent,canRead,clinicalPayload,alertText,validateSubmission,enabled} from '../lib/b2b-rules.mjs';
+test('off by default',()=>assert.equal(enabled({}),false));
+test('danger blocks submission',()=>assert.equal(validateSubmission({symptoms:'emorragia'}),'emergency'));
+test('consent required',()=>assert.equal(validateSubmission({symptoms:'tosse'}),'consent'));
+test('priority deadlines',()=>{const now=Date.parse('2026-12-18T10:00:00Z');for(const [plan,hours] of [['Premium',1],['Grande',4],['Base',24]])assert.equal(deadline(plan,now).dueAt-now,hours*3600000)});
+test('tenant isolation',()=>{const req={organization:'a',createdBy:'u'};assert.equal(canRead({active:true,role:'farmacia',organization:'b'},req),false);assert.equal(canRead({active:true,role:'farmacia',organization:'a'},req),true);assert.equal(canRead({active:true,role:'azienda',organization:'a'},req),false);assert.equal(canRead({active:true,role:'dipendente',id:'v'},req),false)});
+test('structured identifiers omitted',()=>assert.deepEqual(clinicalPayload({firstName:'Mario',lastName:'Rossi',phone:'123',birthDate:'2000-01-01',symptoms:'tosse'}),{symptoms:'tosse'}));
+test('notification contains no patient fields',()=>assert.equal(alertText('ready',true,0),'La risposta è disponibile nella tua area riservata.'));
