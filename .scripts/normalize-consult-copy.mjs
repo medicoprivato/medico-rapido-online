@@ -16,8 +16,8 @@ function normalize(html,lang){
       [/((?:risposta|risponde|risponderà|valutazione|parere)(?:\s+(?:medic[ao]|individuale|scritt[ao]|firmat[ao]|per iscritto|via email)){0,4})\s*,?\s*(?:(?:normalmente|indicativamente|di solito|generalmente)\s+)?entro 24 ore(?!\s+(?:dalla|dal|dall['’]|su 24))/gi,'$1 entro 24 ore dalla ricezione della richiesta completa'],
       [/((?:risposta|risponde|risponderà|valutazione|parere)(?:\s+(?:medic[ao]|individuale|scritt[ao]|firmat[ao]|per iscritto|via email)){0,4})\s+(?:normalmente\s+)?entro 24 ore\s+(?:dal pagamento|dall['’]acquisto|dall['’]invio della richiesta|dalla data del pagamento)/gi,'$1 entro 24 ore dalla ricezione della richiesta completa'],
       [/risposta\s+normalmente\s+entro 24 ore/gi,'Risposta entro 24 ore dalla ricezione della richiesta completa'],
-      [/Su richiesta, è possibile anche un breve teleconsulto telefonico \(max 15 minuti\), incluso nel prezzo/gi,'Il servizio è esclusivamente scritto, senza telefonate o videochiamate.'],
-      [/Niente prenotazione fissa, teleconsulto al bisogno/gi,'Nessuna prenotazione, consulto esclusivamente scritto'],
+      [/Su richiesta, è possibile anche un breve teleconsulto telefonico \(max 15 minuti\), incluso nel prezzo/gi,'Il servizio è scritto, con videoconsulto su appuntamento, senza telefonate.'],
+      [/Niente prenotazione fissa, teleconsulto al bisogno/gi,'Consulto scritto senza prenotazione, oppure videoconsulto su appuntamento'],
       [/Il medico valuta online e prescrive lo sciroppo o la terapia adatta in 24 ore/gi,'Il medico valuta la richiesta entro 24 ore dalla ricezione della richiesta completa e, se clinicamente appropriato, indica la terapia'],
       [/il medico valuta i sintomi e indica la terapia più adatta in 24 ore/gi,'il medico valuta i sintomi entro 24 ore dalla ricezione della richiesta completa e indica la terapia se clinicamente appropriata'],
       [/ricevi una prescrizione entro 24 ore/gi,'ricevi la valutazione entro 24 ore dalla ricezione della richiesta completa, con eventuale prescrizione se clinicamente appropriata'],
@@ -37,7 +37,7 @@ function normalize(html,lang){
       [/\bOttieni la prescrizione per un['’]ecografia online in 24 ore\b/g,'Richiedi una valutazione per un’ecografia, con risposta entro 24 ore dalla ricezione della richiesta completa'],
       [/\bRicetta medica online in 24 ore\b/g,'Ricetta medica online: valutazione scritta'],
       [/((?:risposta|risponde|risponderà|valutazione|parere)(?:\s+(?:medic[ao]|individuale|scritt[ao]|firmat[ao]|per iscritto|via email|nella tua lingua)){0,4})\s*,?\s*(?:(?:normalmente|indicativamente|di solito|generalmente)\s+)?(?:in|entro) 24 ore(?!\s+(?:dalla|dal|dall['’]|su 24))/gi,'$1 entro 24 ore dalla ricezione della richiesta completa'],
-      [/\b(?:con )?teleconsulto disponibile al bisogno\b/gi,'con consulto esclusivamente scritto'],
+      [/\b(?:con )?teleconsulto disponibile al bisogno\b/gi,'con consulto scritto o videoconsulto su appuntamento'],
       [/\bteleconsulto al bisogno\b/gi,'consulto scritto'],
       [/\b(?:normalmente|indicativamente|di solito|generalmente)\s+(?=entro 24 ore dalla (?:ricezione della )?richiesta completa)/gi,'']
     );
@@ -52,7 +52,7 @@ function normalize(html,lang){
   return {html,changed:original!==html};
 }
 const copy={
- it:'<strong>Condizioni del consulto medico:</strong> 30 € per richiesta. Risposta entro 24 ore dalla ricezione della richiesta completa, anche nei festivi. Il pagamento riguarda la valutazione professionale, non l’acquisto di una ricetta. Prescrizioni e certificati vengono rilasciati solo se clinicamente appropriati. Servizio esclusivamente scritto, senza telefonate o videochiamate. <a href="/#s-termini" style="color:#0D4F5C;text-decoration:underline;font-weight:700">Condizioni del servizio e rimborsi</a>.',
+ it:'<strong>Condizioni del consulto medico:</strong> 30 € per richiesta. Risposta entro 24 ore dalla ricezione della richiesta completa, anche nei festivi. Il pagamento riguarda la valutazione professionale, non l’acquisto di una ricetta. Prescrizioni e certificati vengono rilasciati solo se clinicamente appropriati. Consulto scritto oppure videoconsulto su appuntamento, senza telefonate. <a href="/#s-termini" style="color:#0D4F5C;text-decoration:underline;font-weight:700">Condizioni del servizio e rimborsi</a>.',
  en:'<strong>Consultation terms:</strong> €30 per request. Written response within 24 hours of receiving the complete request, including holidays. Payment covers the medical assessment, not the purchase of a prescription. Prescriptions and certificates are issued only when clinically appropriate. No telephone or video calls. <a href="/#s-termini" style="color:#0D4F5C;text-decoration:underline;font-weight:700">Service and refund terms (Italian)</a>.',
  es:'<strong>Condiciones de la consulta:</strong> 30 € por solicitud. Respuesta escrita en las 24 horas siguientes a la recepción de la solicitud completa, incluidos festivos. El pago corresponde a la valoración médica, no a la compra de una receta. Solo se emiten recetas y certificados cuando son clínicamente apropiados. Sin llamadas ni videollamadas. <a href="/#s-termini" style="color:#0D4F5C;text-decoration:underline;font-weight:700">Condiciones del servicio y reembolsos (italiano)</a>.'
 };
@@ -101,7 +101,7 @@ for(const url of urls){
     html=html.replace(/(?:fino a|massimo)\s+3\s*MB\s*(?:ciascun[oa]|per file|per allegato)/gi,'massimo 3 MB complessivi');
   }
   html=html.replace(/Il tuo medico italiano online,? da Dubai/gi,'Il tuo medico italiano online');
-  html=html.replace(/(?:Su richiesta, è possibile anche un )?breve teleconsulto telefonico \(max 15 minuti\), incluso nel prezzo\.?/gi,'Il servizio è esclusivamente scritto.');
+  html=html.replace(/(?:Su richiesta, è possibile anche un )?breve teleconsulto telefonico \(max 15 minuti\), incluso nel prezzo\.?/gi,'Il servizio è scritto, con videoconsulto su appuntamento.');
   if(!/privacy|consenso|(?:^|[-/])(?:farmacie|aziende|agenzie|partner)(?:[-/]|$)/i.test(slug)){
     html=html.replace(/<a\b[^>]*href=["']mailto:supportomedicosubito@gmail\.com[^"']*["'][^>]*>[\s\S]*?<\/a>/gi,'<a href="/#s-privacy">Informativa Privacy</a>');
     html=html.replace(/supportomedicosubito@gmail\.com/gi,'i recapiti indicati nell’Informativa Privacy');
