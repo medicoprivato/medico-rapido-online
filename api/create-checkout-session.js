@@ -1,4 +1,5 @@
-// Create an individual, non-recurring €30 medical-consultation checkout.
+// Create a non-recurring checkout for a catalog product (single consult, package or video consult).
+import { productFor } from "../lib/catalog.js";
 export default async function handler(req, res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
@@ -9,7 +10,10 @@ export default async function handler(req, res) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: "Email non valida" });
   }
-  const termsVersion="2026-11-26-v2";
+  const productId = String(req.body?.prodotto || "consulto_singolo_30");
+  const product = productFor(productId);
+  if (!product) return res.status(400).json({ error: "Prodotto non valido" });
+  const termsVersion="2026-12-23-v3";
   if(req.body?.termsAccepted!==true||req.body?.termsVersion!==termsVersion)return res.status(400).json({error:"Leggi e accetta le condizioni del servizio aggiornate prima di pagare."});
   const termsAcceptedAt=new Date().toISOString();
   const secretKey = process.env.STRIPE_SECRET_KEY;
@@ -24,14 +28,14 @@ export default async function handler(req, res) {
       "customer_creation": "always",
       "customer_email": email,
       "line_items[0][price_data][currency]": "eur",
-      "line_items[0][price_data][unit_amount]": "3000",
-      "line_items[0][price_data][product_data][name]": "Medico Subito - consulto medico scritto",
-      "line_items[0][price_data][product_data][description]": "Una valutazione medica scritta individuale, senza abbonamento.",
+      "line_items[0][price_data][unit_amount]": String(product.amount),
+      "line_items[0][price_data][product_data][name]": product.name,
+      "line_items[0][price_data][product_data][description]": product.description,
       "line_items[0][quantity]": "1",
       "success_url": returnOrigin+"/?pagamento=ok&session_id={CHECKOUT_SESSION_ID}",
       "cancel_url": returnOrigin+"/?pagamento=annullato",
       "locale": "it",
-      "metadata[servizio]": "consulto_singolo_30",
+      "metadata[servizio]": productId,
       "metadata[email_paziente]": email,
       "metadata[terms_accepted]": "true",
       "metadata[terms_version]": termsVersion,

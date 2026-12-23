@@ -1,3 +1,4 @@
+import { paidProduct } from "../lib/catalog.js";
 // Send a payment receipt after Stripe redirects the buyer back to Medico Subito.
 // Verify the paid Checkout Session server-side; never trust query-string payment claims.
 import Stripe from "stripe";
@@ -34,9 +35,8 @@ export default async function handler(req, res) {
   try {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
     const session = await stripe.checkout.sessions.retrieve(sid);
-    const correctPayment = session.id === sid && session.mode === "payment" &&
-      session.payment_status === "paid" && session.amount_total === 3000 &&
-      session.currency === "eur" && session.metadata?.servizio === "consulto_singolo_30";
+    const product = paidProduct(session);
+    const correctPayment = session.id === sid && Boolean(product);
     if (!correctPayment) return res.status(402).json({ paid: false, error: "Pagamento non confermato" });
 
     const email = norm(session.customer_details?.email || session.customer_email ||
@@ -66,8 +66,8 @@ Via Gaetano Marzotto 16 int. 3, 00133 Roma (RM)</p>
 <p><strong>Email del pagante:</strong> ${esc(email)}</p>
 <table style="width:100%;border-collapse:collapse"><tr><th style="text-align:left;border-bottom:1px solid #ddd">Prestazione</th>
 <th style="text-align:right;border-bottom:1px solid #ddd">Importo</th></tr>
-<tr><td>Consulto medico scritto online (1 richiesta)</td><td style="text-align:right">30,00 €</td></tr></table>
-<p style="font-size:20px"><strong>Totale pagato: 30,00 €</strong></p>
+<tr><td>${esc(product.receipt)}</td><td style="text-align:right">${(product.amount/100).toFixed(2).replace(".",",")} €</td></tr></table>
+<p style="font-size:20px"><strong>Totale pagato: ${(product.amount/100).toFixed(2).replace(".",",")} €</strong></p>
 <p style="font-size:12px;color:#607480">Pagamento elettronico con Stripe. Nessuna sottoscrizione e nessun rinnovo automatico.
 L'eventuale detraibilità e la documentazione fiscale definitiva dipendono dai requisiti di legge e dai dati identificativi del paziente.
 Questo documento attesta il pagamento e non garantisce il rilascio di ricette o certificati.</p>
@@ -85,8 +85,8 @@ Questo documento attesta il pagamento e non garantisce il rilascio di ricette o 
         from: `"Medico Subito" <${(process.env.GMAIL_USER || "").trim()}>`,
         to: email,
         subject: `Medico Subito - ricevuta pagamento ${receiptNumber}`,
-        text: `Gentile paziente, il pagamento del consulto da 30,00 € è stato confermato. In allegato la ricevuta n. ${receiptNumber}. Assistenza: supportomedicosubito@gmail.com`,
-        html: `<p>Gentile paziente,</p><p>abbiamo ricevuto il pagamento di <strong>30,00 €</strong> per un consulto medico scritto.</p><p>In allegato la ricevuta di pagamento n. ${receiptNumber}.</p>`,
+        text: `Gentile paziente, il pagamento di ${(product.amount/100).toFixed(2).replace(".",",")} € (${product.receipt}) è stato confermato. In allegato la ricevuta n. ${receiptNumber}. Assistenza: supportomedicosubito@gmail.com`,
+        html: `<p>Gentile paziente,</p><p>abbiamo ricevuto il pagamento di <strong>${(product.amount/100).toFixed(2).replace(".",",")} €</strong> per: ${esc(product.receipt)}.</p><p>In allegato la ricevuta di pagamento n. ${receiptNumber}.</p>`,
         attachments: [{ filename:`Ricevuta_${receiptNumber}.html`, content:receiptHtml, contentType:"text/html" }]
       });
     } catch (error) {

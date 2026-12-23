@@ -2,6 +2,7 @@
 // The original Stripe event must be verified before any receipt is generated.
 import Stripe from "stripe";
 import nodemailer from "nodemailer";
+import { paidProduct } from "../lib/catalog.js";
 
 const escapeHtml = value => String(value || "").replace(/[&<>"']/g, ch =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
@@ -40,9 +41,8 @@ export default async function handler(req, res) {
     return res.status(200).json({ received: true, skipped: "not_paid" });
   }
 
-  const isSingle = session.mode === "payment" &&
-    session.metadata?.servizio === "consulto_singolo_30" &&
-    session.currency.toLowerCase() === "eur" && session.amount_total === 3000;
+  const product = paidProduct(session);
+  const isSingle = Boolean(product);
   const isLegacy = session.mode === "subscription";
   if (!isSingle && !isLegacy) return res.status(200).json({ received: true, skipped: "unknown_product" });
 
@@ -55,7 +55,7 @@ export default async function handler(req, res) {
 
   const amount = (session.amount_total / 100).toFixed(2).replace(".", ",");
   const currency = session.currency.toUpperCase();
-  const purchaseType = isSingle ? "Consulto medico scritto (una richiesta)" : "Abbonamento preesistente";
+  const purchaseType = isSingle ? product.receipt : "Abbonamento preesistente";
   const receiptNumber = "MS-" + session.id.replace(/[^a-zA-Z0-9]/g, "").slice(-16).toUpperCase();
   const receiptDate = new Date((event.created || Math.floor(Date.now()/1000)) * 1000).toLocaleDateString("it-IT", {
     day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Rome"

@@ -1,3 +1,4 @@
+import { paidProduct } from "../lib/catalog.js";
 // Reveal WhatsApp contact details only after a verified paid consultation.
 // Registration alone never grants WhatsApp access.
 import Stripe from "stripe";
@@ -41,11 +42,7 @@ export default async function handler(req, res) {
         const session = await stripe.checkout.sessions.retrieve(sessionId);
         const email = norm(session.customer_details?.email || session.customer_email);
         paid = session.id === sessionId &&
-          session.mode === "payment" &&
-          session.payment_status === "paid" &&
-          session.amount_total === 3000 &&
-          session.currency === "eur" &&
-          session.metadata?.servizio === "consulto_singolo_30" &&
+          Boolean(paidProduct(session)) &&
           isEmail(email) &&
           norm(session.metadata?.email_paziente) === email;
         if (paid) reference = sessionId.slice(-10);

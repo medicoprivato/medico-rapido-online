@@ -97,7 +97,7 @@ export default async function handler(req, res) {
       });
       if (!access.allowed || access.access !== "legacy_annual") {
         return res.status(402).json({
-          error: "Pagamento non verificato. Acquista un consulto da €30 oppure accedi all'account con abbonamento già pagato."
+          error: "Pagamento non verificato. Acquista un consulto, un pacchetto o un videoconsulto oppure accedi all'account con abbonamento già pagato."
         });
       }
     } catch (error) {

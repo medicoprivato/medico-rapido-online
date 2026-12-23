@@ -1,6 +1,7 @@
 import { validateAnamnesis, identityDeclarationNotes } from "../lib/validate-anamnesis.js";
 import { createClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
+import { paidProduct, usedCredits } from "../lib/catalog.js";
 
 // A paid Stripe Checkout session is usable for exactly one medical request.
 // No recurring subscription is created for a €30 consultation.
@@ -24,32 +25,29 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Nome, email, richiesta clinica e consenso sono obbligatori." });
   }
   if (!/^cs_(test_|live_)[a-zA-Z0-9]+$/.test(paymentSessionId)) {
-    return res.status(402).json({ error: "Pagamento di €30 non trovato. Completa prima il pagamento." });
+    return res.status(402).json({ error: "Pagamento non trovato. Completa prima il pagamento." });
   }
 
   try {
     const stripe = (await import("stripe")).default(process.env.STRIPE_SECRET_KEY);
     const session = await stripe.checkout.sessions.retrieve(paymentSessionId);
-    if (session.mode !== "payment" || session.payment_status !== "paid" ||
-        session.amount_total !== 3000 || session.currency !== "eur" ||
-        session.metadata?.servizio !== "consulto_singolo_30" ||
-        normal(session.metadata?.email_paziente) !== email) {
+    const product = paidProduct(session);
+    if (!product || normal(session.metadata?.email_paziente) !== email) {
       return res.status(402).json({ error: "Pagamento non confermato oppure email diversa da quella usata per pagare." });
     }
 
     const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
     // The receipt marker associates one paid Checkout Session with one recorded consultation.
-    const { count, error: countError } = await supabase.from("consults")
-      .select("id", { count: "exact", head: true })
-      .ilike("clinical_data", `%Pagamento Stripe: ${paymentSessionId}%`);
-    if (countError) throw countError;
-    if (count) return res.status(402).json({ error: "Questo pagamento è già stato utilizzato. Per una nuova richiesta occorre un nuovo consulto da €30." });
+    const used = await usedCredits(supabase, paymentSessionId);
+    if (used >= product.credits) return res.status(402).json({ error: "Questo pagamento è già stato utilizzato. Per una nuova richiesta occorre un nuovo acquisto." });
 
     const cf = codiceFiscale ? String(codiceFiscale).trim().toUpperCase().replace(/\s+/g, "") : null;
     const clinicalNotes = [
       clinicalData,
       identityDeclarationNotes(req.body),
       (!cf && docType && docNumber) ? `Documento identità: ${docType} ${String(docNumber).trim().toUpperCase()}` : "",
+      product.video ? "Servizio: VIDEOCONSULTO - concordare l'appuntamento con il paziente" : "",
+      product.credits > 1 ? `Pacchetto: consulto ${used + 1} di ${product.credits}` : "",
       `Pagamento Stripe: ${paymentSessionId}`
     ].filter(Boolean).join(" | ");
     const ip = req.headers["x-forwarded-for"]?.split(",")[0] || "unknown";
@@ -71,19 +69,21 @@ export default async function handler(req, res) {
       transporter.sendMail({
         from: `Medico Subito <${(process.env.GMAIL_USER || "").trim()}>`,
         to: (process.env.GMAIL_USER || "").trim(),
-        subject: `Nuova richiesta pagata (€30): ${String(tipo || "consulto")}`,
+        subject: `Nuova richiesta pagata (${product.video ? "videoconsulto" : "consulto scritto"}): ${String(tipo || "consulto")}`,
         html: `<p>È disponibile un nuovo consulto nella dashboard Medico Subito. Accedi all’area riservata per la valutazione.</p>`
       }),
         transporter.sendMail({
         from: `Medico Subito <${(process.env.GMAIL_USER || "").trim()}>`,
         to: email,
         subject: "Medico Subito - richiesta ricevuta",
-        html: `<p>Gentile ${escapeHtml(patientName)}, la tua richiesta è stata ricevuta. Un medico la valuterà e risponderà entro 24 ore dalla ricezione della richiesta completa.</p><p>Per le emergenze chiama il 118.</p>`
+        html: product.video
+          ? `<p>Gentile ${escapeHtml(patientName)}, la tua richiesta di videoconsulto è stata ricevuta. Il medico ti scriverà entro 24 ore per concordare il giorno e l'ora del videoconsulto e ti invierà il collegamento.</p><p>Per le emergenze chiama il 112.</p>`
+          : `<p>Gentile ${escapeHtml(patientName)}, la tua richiesta è stata ricevuta. Un medico la valuterà e risponderà entro 24 ore dalla ricezione della richiesta completa.</p><p>Per le emergenze chiama il 112.</p>`
       })
       ]);
       for (const result of deliveries) if(result.status === 'rejected') console.error('Consult email delivery failed', result.reason?.code);
     } catch (mailError) { console.error("Email delivery:", mailError.message); }
-    return res.status(200).json({ ok: true });
+    return res.status(200).json({ ok: true, remaining: product.credits - used - 1 });
   } catch (error) {
     console.error("Consult payment verification or submission:", error.message);
     return res.status(503).json({ error: "Impossibile completare la richiesta ora. Il pagamento resta valido: riprova senza pagare nuovamente." });
