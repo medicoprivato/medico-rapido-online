@@ -77,7 +77,7 @@ export default async function handler(req, res) {
         to: email,
         subject: "Medico Subito - richiesta ricevuta",
         html: product.video
-          ? `<p>Gentile ${escapeHtml(patientName)}, la tua richiesta di videoconsulto è stata ricevuta. Il medico ti scriverà entro 24 ore per concordare il giorno e l'ora del videoconsulto e ti invierà il collegamento.</p><p>Per le emergenze chiama il 112.</p>`
+          ? `<p>Gentile ${escapeHtml(patientName)}, la tua richiesta di videoconsulto è stata ricevuta. Il medico ti scriverà entro 24 ore per concordare il giorno e l'ora del videoconsulto e ti invierà il collegamento alla videochiamata su Microsoft Teams.</p><p>Per le emergenze chiama il 112.</p>`
           : `<p>Gentile ${escapeHtml(patientName)}, la tua richiesta è stata ricevuta. Un medico la valuterà e risponderà entro 24 ore dalla ricezione della richiesta completa.</p><p>Per le emergenze chiama il 112.</p>`
       })
       ]);
