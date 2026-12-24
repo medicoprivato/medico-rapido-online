@@ -2099,6 +2099,20 @@ textarea{min-height:120px;resize:none}
         <div style="font-size:14px;font-weight:700;color:var(--blu)">Le mie richieste</div>
       </div>
     </div>
+    <div style="font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--blu);margin-bottom:10px">La mia cartella</div>
+    <div class="card" id="paz-cartella" style="margin-bottom:16px;padding:16px">
+      <div style="font-size:14px;color:var(--txt-s);margin-bottom:6px">Tieni qui i tuoi dati e i tuoi documenti, così li ritrovi sempre in un unico posto. Li vedi solo tu.</div>
+      <label style="font-size:12px;font-weight:700;color:var(--txt-s);display:block;margin:10px 0 4px" for="cart-allergie">Allergie</label><textarea id="cart-allergie" maxlength="1500" style="width:100%;min-height:54px;border:1px solid var(--brd);border-radius:10px;padding:10px;font:14px 'Plus Jakarta Sans',sans-serif;box-sizing:border-box"></textarea>
+      <label style="font-size:12px;font-weight:700;color:var(--txt-s);display:block;margin:10px 0 4px" for="cart-farmaci">Farmaci che prendi</label><textarea id="cart-farmaci" maxlength="1500" style="width:100%;min-height:54px;border:1px solid var(--brd);border-radius:10px;padding:10px;font:14px 'Plus Jakarta Sans',sans-serif;box-sizing:border-box"></textarea>
+      <label style="font-size:12px;font-weight:700;color:var(--txt-s);display:block;margin:10px 0 4px" for="cart-malattie">Malattie croniche</label><textarea id="cart-malattie" maxlength="1500" style="width:100%;min-height:54px;border:1px solid var(--brd);border-radius:10px;padding:10px;font:14px 'Plus Jakarta Sans',sans-serif;box-sizing:border-box"></textarea>
+      <label style="font-size:12px;font-weight:700;color:var(--txt-s);display:block;margin:10px 0 4px" for="cart-interventi">Interventi e ricoveri</label><textarea id="cart-interventi" maxlength="1500" style="width:100%;min-height:54px;border:1px solid var(--brd);border-radius:10px;padding:10px;font:14px 'Plus Jakarta Sans',sans-serif;box-sizing:border-box"></textarea>
+      <button type="button" class="btn-p" style="margin-top:12px" onclick="salvaSchedaCartella()">Salva la scheda</button>
+      <div id="cart-msg" style="font-size:13px;margin-top:8px"></div>
+      <div style="font-size:14px;font-weight:700;color:var(--blu);margin:18px 0 6px">I miei documenti</div>
+      <div style="font-size:13px;color:var(--txt-s);margin-bottom:8px">Referti, esami e foto in PDF, JPG o PNG, fino a 10 MB ciascuno.</div>
+      <input id="cart-file" type="file" accept="application/pdf,image/jpeg,image/png" onchange="caricaDocumentoCartella(this)" style="font-size:14px;margin-bottom:10px">
+      <div id="cart-doc"><div class="loader-box">Caricamento...</div></div>
+    </div>
     <div style="font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--blu);margin-bottom:10px">Storico richieste</div>
     <div id="paz-storico"><div class="loader-box">Caricamento...</div></div>
   </div>
@@ -2506,8 +2520,50 @@ function entraPaziente(){
   if(cf && pazCorrente.cf) cf.value=pazCorrente.cf||'';
   showScreen('s-paz-area');
   caricaStorico();
+  caricaCartella();
   refreshWhatsAppAccess();
   refreshRequestAccess();
+}
+
+function escCart(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function msgCart(t,ok){const m=document.getElementById('cart-msg');if(m){m.textContent=t;m.style.color=ok?'green':'var(--err)';}}
+async function apiCartella(opts){
+  const r=await fetch('/api/submit-medical-request'+(opts?'':'?cartella=1'),Object.assign({cache:'no-store',headers:{'X-Paz-Token':(pazCorrente&&pazCorrente.token)||'','Content-Type':'application/json'}},opts?{method:'POST',body:JSON.stringify(opts)}:{}));
+  let d={};try{d=await r.json();}catch(e){}
+  if(!r.ok)throw new Error(d.error||'Cartella non disponibile.');
+  return d;
+}
+async function caricaCartella(){
+  const box=document.getElementById('cart-doc');if(!box||!pazCorrente)return;
+  try{
+    const d=await apiCartella();
+    const sc=d.scheda||{};
+    ['allergie','farmaci','malattie','interventi'].forEach(k=>{const el=document.getElementById('cart-'+k);if(el)el.value=sc[k]||'';});
+    const docs=d.documenti||[];
+    box.innerHTML=docs.length?docs.map(x=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--brd)"><div style="min-width:0"><div style="font-size:14px;font-weight:600;overflow-wrap:anywhere">'+escCart(x.nome)+'</div><div style="font-size:12px;color:var(--txt-l)">'+(x.data?new Date(x.data).toLocaleDateString('it-IT'):'')+'</div></div><div style="display:flex;gap:10px;flex-shrink:0">'+(x.url?'<a href="'+escCart(x.url)+'" target="_blank" rel="noopener" style="font-size:13px;font-weight:700;color:var(--blu)">Apri</a>':'')+'<button type="button" data-id="'+escCart(x.id)+'" onclick="eliminaDocumentoCartella(this.dataset.id)" style="background:none;border:none;color:var(--err);font-size:13px;font-weight:700;cursor:pointer">Elimina</button></div></div>').join(''):'<div style="font-size:13px;color:var(--txt-l)">Nessun documento caricato.</div>';
+  }catch(e){box.innerHTML='<div style="font-size:13px;color:var(--err)">'+escCart(e.message)+'</div>';}
+}
+async function salvaSchedaCartella(){
+  const body={azione:'cartella-scheda'};
+  ['allergie','farmaci','malattie','interventi'].forEach(k=>{body[k]=(document.getElementById('cart-'+k)||{}).value||'';});
+  try{await apiCartella(body);msgCart('Scheda salvata.',true);}catch(e){msgCart(e.message,false);}
+}
+async function caricaDocumentoCartella(input){
+  const f=input.files&&input.files[0];if(!f)return;
+  if(!['application/pdf','image/jpeg','image/png'].includes(f.type)){msgCart('Puoi caricare solo PDF, JPG o PNG.',false);input.value='';return;}
+  if(f.size>10*1024*1024){msgCart('Il file supera 10 MB.',false);input.value='';return;}
+  msgCart('Caricamento in corso...',true);
+  try{
+    const d=await apiCartella({azione:'cartella-carica',nome:f.name,tipo:f.type,dimensione:f.size});
+    const up=await fetch(d.url,{method:'PUT',headers:{'Content-Type':f.type,'x-upsert':'false'},body:f});
+    if(!up.ok)throw new Error('Caricamento non riuscito.');
+    msgCart('Documento caricato.',true);caricaCartella();
+  }catch(e){msgCart(e.message,false);}
+  input.value='';
+}
+async function eliminaDocumentoCartella(id){
+  if(!confirm('Vuoi eliminare questo documento dalla tua cartella?'))return;
+  try{await apiCartella({azione:'cartella-elimina',id});caricaCartella();}catch(e){msgCart(e.message,false);}
 }
 
 async function caricaStorico(){

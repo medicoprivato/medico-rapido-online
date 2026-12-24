@@ -2,6 +2,7 @@ import { validateAnamnesis, identityDeclarationNotes } from "../lib/validate-ana
 import { createClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
 import { verifyConsultAccess } from "../lib/verify-consult-access.js";
+import { isCartellaRequest, handleCartella } from "../lib/cartella.js";
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -46,6 +47,11 @@ export default async function handler(req, res) {
   setSecurityHeaders(res);
   const ip = req.headers["x-forwarded-for"]?.split(",")[0] || "unknown";
   if (isRateLimited(ip)) return res.status(429).json({ error: "Troppe richieste." });
+
+  if (isCartellaRequest(req)) {
+    try { return await handleCartella(supabase, req, res); }
+    catch (e) { console.error("Cartella:", e.message); return res.status(500).json({ error: "Cartella non disponibile." }); }
+  }
 
   if (req.method === "GET") {
     const auth = req.headers.authorization;
