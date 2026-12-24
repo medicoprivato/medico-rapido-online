@@ -434,7 +434,7 @@ textarea{min-height:120px;resize:none}
 <label class="prod-opt"><input type="radio" name="prodotto" value="consulto_singolo_30" checked onchange="selectProduct(this.value)"> <span><strong>Consulto scritto – 30 €</strong><br>Una richiesta, risposta scritta entro 24 ore.</span></label>
 <label class="prod-opt"><input type="radio" name="prodotto" value="pacchetto_3_consulti" onchange="selectProduct(this.value)"> <span><strong>Pacchetto 3 consulti scritti – 75 €</strong><br>25 € a consulto, senza scadenza e senza rinnovo automatico.</span></label>
 <label class="prod-opt"><input type="radio" name="prodotto" value="pacchetto_5_consulti" onchange="selectProduct(this.value)"> <span><strong>Pacchetto 5 consulti scritti – 115 €</strong><br>23 € a consulto, senza scadenza e senza rinnovo automatico.</span></label>
-<label class="prod-opt"><input type="radio" name="prodotto" value="videoconsulto_45" onchange="selectProduct(this.value)"> <span><strong>Videoconsulto – 45 €</strong><br>Circa 15 minuti in video con il medico, su appuntamento concordato entro 24 ore, con relazione scritta.</span></label>
+<label class="prod-opt"><input type="radio" name="prodotto" value="videoconsulto_45" onchange="selectProduct(this.value)"> <span><strong>Videoconsulto – 45 €</strong><br>Circa 15 minuti in video con il medico, nel giorno e nell'ora che scegli dal calendario, con relazione scritta.</span></label>
 </fieldset><style>.prod-opt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid #B2E0DC;border-radius:10px;padding:10px 12px;margin:0 0 8px;font-size:14px;line-height:1.45;color:#123b46;cursor:pointer;background:#fff}.prod-opt input{appearance:auto;-webkit-appearance:radio;width:20px;height:20px;min-width:20px;margin-top:2px;accent-color:#0D4F5C}</style><input id="stripe-email" type="email" placeholder="La tua email *" autocomplete="email"/>
       <label style="display:flex;align-items:flex-start;gap:10px;text-align:left;background:#f0faf8;color:#123b46;border:1.5px solid #168577;border-radius:10px;padding:12px;margin:0 0 12px;font-size:14px;line-height:1.5;cursor:pointer"><input id="checkout-terms" type="checkbox" required onchange="syncCheckoutTerms('checkout-terms','startStripe')" autocomplete="off" style="appearance:auto;-webkit-appearance:checkbox;accent-color:#0D4F5C;width:21px;height:21px;min-width:21px;margin:2px 0 0;padding:0;flex-shrink:0"><span><strong>Ho letto e accetto le <a href="#s-termini" onclick="prevScr='s-payment';showScreen('s-termini');return false;" style="color:#0D4F5C;text-decoration:underline">Condizioni del servizio e rimborsi</a>.</strong> Il pagamento riguarda il consulto medico, non l'acquisto di una prescrizione. Se rinuncio dopo l'avvio della valutazione, il compenso per l'attività effettivamente svolta resta dovuto. *</span></label>
       <button class="btn btn-p" onclick="startStripe()" disabled aria-disabled="true" style="margin-top:0;font-size:24px;font-weight:900;letter-spacing:.5px">Paga €30 ora</button>
@@ -469,6 +469,13 @@ textarea{min-height:120px;resize:none}
     <div class="card" id="main-form" style="display:none">
       <div id="doctor-preview-notice" style="display:none;background:#fff7ed;border:2px solid #f97316;border-radius:12px;padding:14px;margin-bottom:16px;color:#7c2d12"><strong id="preview-notice-title">Anteprima riservata al medico</strong><p id="preview-notice-text" style="margin:6px 0 10px">Nessun pagamento. Usa solo dati fittizi: nulla verrà inviato o salvato come consulto.</p><button id="preview-exit-btn" type="button" class="btn btn-o" onclick="closeDoctorPreview()">Torna all’area medico</button></div>
       
+      <div id="video-slot-box" style="display:none;background:#F0FAFA;border:1.5px solid #B2E0DC;border-radius:12px;padding:14px;margin-bottom:16px">
+        <div style="font-size:15px;font-weight:800;color:#0D4F5C;margin-bottom:6px">Scegli quando fare il videoconsulto</div>
+        <div style="font-size:13px;color:#334155;margin-bottom:10px">Orari in ora italiana. Prima dell'appuntamento ricevi via email il collegamento alla videochiamata su Microsoft Teams.</div>
+        <select id="video-slot-day" onchange="caricaOrariVideo()" style="margin-bottom:10px"></select>
+        <div id="video-slot-list" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+        <div id="video-slot-chosen" style="font-size:13px;font-weight:700;color:#0D4F5C;margin-top:10px"></div>
+      </div>
       <label style="font-size:15px;font-weight:800;color:#0D4F5C;display:block;margin-bottom:6px">Tipo di richiesta</label>
       <select id="requestType">
         <option value="">Seleziona tipo di richiesta</option>
@@ -2018,10 +2025,10 @@ textarea{min-height:120px;resize:none}
   <div class="hdr"><button class="btn-back" onclick="showScreen(prevScr||'s-home')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg> Torna</button><div class="logo-txt" style="margin-left:8px">Termini di Servizio</div></div>
   <div class="legal">
     <h2>Condizioni del servizio e rimborsi</h2>
-    <p><strong>Ultimo aggiornamento:</strong> 23 dicembre 2026 (versione 2026-12-23-v3)</p>
+    <p><strong>Ultimo aggiornamento:</strong> 24 dicembre 2026 (versione 2026-12-24-v4)</p>
     <h3>Prestazioni acquistabili</h3>
     <p>Sono acquistabili: il consulto scritto singolo (30 euro, una richiesta); il pacchetto di 3 consulti scritti (75 euro) e il pacchetto di 5 consulti scritti (115 euro), utilizzabili dallo stesso acquirente con la stessa email, senza scadenza e senza rinnovo automatico; il videoconsulto (45 euro, una richiesta). Ogni consulto di un pacchetto corrisponde a una richiesta distinta. I consulti di un pacchetto non ancora utilizzati possono essere rimborsati su richiesta, in proporzione al prezzo unitario del pacchetto.</p>
-    <p>Il videoconsulto si svolge su appuntamento: dopo l'invio della richiesta, il medico contatta il paziente via email entro 24 ore per concordare giorno e ora e invia il collegamento alla videochiamata su Microsoft Teams, senza registrazione audio o video. Al termine il medico invia una relazione scritta. Se il paziente non si collega all'appuntamento concordato senza averlo disdetto almeno 2 ore prima, il compenso resta dovuto. Se il medico ritiene il videoconsulto non adatto al caso, lo comunica al paziente e propone il consulto scritto o una visita in presenza.</p>
+    <p>Il videoconsulto si svolge su appuntamento: dopo l'invio della richiesta, il paziente sceglie giorno e ora tra quelli disponibili nel calendario (ora italiana) e, prima dell'appuntamento, il medico invia via email il collegamento alla videochiamata su Microsoft Teams, senza registrazione audio o video. Se il calendario non è disponibile, il medico contatta il paziente via email entro 24 ore per concordare giorno e ora. Al termine il medico invia una relazione scritta. Se il paziente non si collega all'appuntamento concordato senza averlo disdetto almeno 2 ore prima, il compenso resta dovuto. Se il medico ritiene il videoconsulto non adatto al caso, lo comunica al paziente e propone il consulto scritto o una visita in presenza.</p>
 
     <h3>1. Il servizio</h3>
     <p>Medico Subito è un intermediario tecnologico che mette in contatto pazienti e medici qualificati iscritti all'Ordine dei Medici, in conformità alle Linee Guida sulla Telemedicina del Ministero della Salute (settembre 2022) e alle indicazioni FNOMCeO. Medico Subito non è un'azienda sanitaria e non eroga direttamente prestazioni mediche.</p>
@@ -2165,6 +2172,11 @@ textarea{min-height:120px;resize:none}
   <div id="visit-counter-box" style="margin:12px 16px 0;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between">
     <div style="font-size:13px;color:#166534;font-weight:700">Visite totali sito</div>
     <div id="visit-counter-num" style="font-size:20px;color:#16a34a;font-weight:900">-</div>
+  </div>
+  <div style="margin:12px 16px 0;background:#fff;border:1px solid var(--brd);border-radius:12px;padding:12px 16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:13px;font-weight:800;color:var(--blu)">Videoconsulti prenotati</div><button type="button" onclick="caricaAgendaMedico()" style="background:none;border:1px solid var(--brd);border-radius:100px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer">Aggiorna</button></div>
+    <div id="agenda-medico" style="font-size:13px;margin-top:8px">Tocca Aggiorna per vedere gli appuntamenti.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px"><input type="date" id="agenda-giorno" style="max-width:170px;margin:0"><button type="button" onclick="bloccaGiornoAgenda(true)" style="background:#fff;color:#dc2626;border:1px solid #fecaca;border-radius:100px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer">Blocca giorno</button><button type="button" onclick="bloccaGiornoAgenda(false)" style="background:#fff;color:#166534;border:1px solid #bbf7d0;border-radius:100px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer">Riapri giorno</button></div>
   </div>
   <div id="cases-container" style="padding-bottom:20px"><div class="loader-box" style="margin:16px">Caricamento richieste...</div></div>
 </div>
@@ -2671,6 +2683,34 @@ function toBase64(f){return new Promise((res,rej)=>{const r=new FileReader();r.o
 
 
 // The clinical form stays invisible until a fresh server-side payment check succeeds.
+let requestIsVideo = false;
+let appuntamentoVideo = "";
+function preparaCalendarioVideo(){
+  const box=document.getElementById('video-slot-box'),sel=document.getElementById('video-slot-day');
+  if(!box||!sel)return;
+  box.style.display=requestIsVideo?'block':'none';
+  if(!requestIsVideo||sel.options.length)return;
+  const fmt=new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',weekday:'long',day:'numeric',month:'long'});
+  const iso=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'});
+  for(let i=0;i<14;i++){const d=new Date(Date.now()+i*86400000);const o=document.createElement('option');o.value=iso.format(d);o.textContent=fmt.format(d);sel.appendChild(o);}
+  caricaOrariVideo();
+}
+async function caricaOrariVideo(){
+  const sel=document.getElementById('video-slot-day'),list=document.getElementById('video-slot-list');
+  if(!sel||!list)return;
+  list.textContent='Caricamento orari...';
+  try{
+    const r=await fetch('/api/submit-medical-request?agenda='+encodeURIComponent(sel.value),{cache:'no-store'});
+    const d=await r.json();const liberi=(d&&d.liberi)||[];
+    list.innerHTML='';
+    if(!liberi.length){list.textContent='Nessun orario libero in questo giorno. Scegli un altro giorno.';return;}
+    liberi.forEach(slot=>{const b=document.createElement('button');b.type='button';b.textContent=slot.slice(11);b.dataset.slot=slot;
+      b.style.cssText='border:1.5px solid #B2E0DC;background:#fff;color:#0D4F5C;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;font-family:inherit';
+      if(slot===appuntamentoVideo){b.style.background='#0D4F5C';b.style.color='#fff';}
+      b.onclick=()=>{appuntamentoVideo=slot;document.getElementById('video-slot-chosen').textContent='Hai scelto: '+sel.options[sel.selectedIndex].textContent+' alle '+slot.slice(11)+' (ora italiana)';caricaOrariVideo();};
+      list.appendChild(b);});
+  }catch(e){list.textContent='Calendario non disponibile ora. Puoi inviare la richiesta: il medico ti scriverà per concordare l\'orario.';}
+}
 let requestAccessEmail = "";
 let requestAccessSequence = 0;
 function clearPreviewFields(){
@@ -2750,6 +2790,8 @@ async function refreshRequestAccess(showError = false) {
     if (sequence !== requestAccessSequence) return false;
     if (response.ok && data.subscribed === true) {
       requestAccessEmail = email;
+      requestIsVideo = data.video === true;
+      preparaCalendarioVideo();
       form.style.display = "block";
       gate.style.display = "none";
       const patientEmail = document.getElementById("patient-email");
@@ -2901,6 +2943,7 @@ async function submitToDoctor(){
     await sendPatientPreviewEmail({patientName:nome,patientText:document.getElementById('problem').value,tipo:tipoRichiesta,dateOfBirth:dob,codiceFiscale:cf,noItalianCF,birthCountry,adultDeclaration,anamnesis,phone:document.getElementById('patient-phone').value,consenso:consensoOk,teleConsenso:teleConsensoOk,esecConsenso:esecConsensoOk,archivioReferti:archivioOk});return;
   }
   if(doctorPreviewActive){alert('Simulazione completata. Nessuna richiesta inviata, nessun pagamento e nessun dato trasmesso.');return;}
+  if(requestIsVideo&&!appuntamentoVideo&&!document.getElementById('video-slot-list')?.textContent.startsWith('Calendario non disponibile')){alert('Scegli il giorno e l\'ora del videoconsulto.');showScreen('s-richiesta');document.getElementById('video-slot-box')?.scrollIntoView({behavior:'smooth'});return;}
   const consensoTimestamp=new Date().toISOString();
   const btn=document.querySelector('#doctor-form .btn-p');btn.textContent='Invio in corso...';btn.disabled=true;
   const ulr=conversazione.filter(m=>m.role==='assistant').pop()?.content||'';
@@ -2912,7 +2955,7 @@ async function submitToDoctor(){
     const headers={'Content-Type':'application/json'};
     if(pazCorrente?.token) headers.Authorization='Bearer '+pazCorrente.token;
     const r=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({
-      paymentSessionId,
+      paymentSessionId,appuntamento:requestIsVideo?appuntamentoVideo:'',
       tipo:tipoRichiesta,patientText:document.getElementById('problem').value,patientName:nome,codiceFiscale:cf,
       dateOfBirth:dob,age,anamnesis,noItalianCF,birthCountry,adultDeclaration,email,phone:document.getElementById('patient-phone').value,
       clinicalData:[
@@ -3023,7 +3066,7 @@ async function checkoutConsulto(email,btn,termsId){
   }
   if(btn){btn.disabled=true;btn.textContent='Caricamento...';}
   try{
-    const response=await fetch('/api/create-checkout-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,prodotto:selectedProduct,termsAccepted:true,termsVersion:'2026-12-23-v3',paymentSessionId:localStorage.getItem('medico_subito_checkout_session')||''})});
+    const response=await fetch('/api/create-checkout-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,prodotto:selectedProduct,termsAccepted:true,termsVersion:'2026-12-24-v4',paymentSessionId:localStorage.getItem('medico_subito_checkout_session')||''})});
     const data=await response.json();
     if(!response.ok||!data.url)throw new Error(data.error||'Pagamento non disponibile');
     if(typeof gtag==='function')gtag('event','inizio_checkout_stripe',{value:PRODUCT_UI[selectedProduct].price,currency:'EUR'});
@@ -3121,6 +3164,21 @@ async function deleteAllTestCases(){
   }catch(e){alert('Errore durante l\'eliminazione: '+e.message);}
 }
 
+function escAg(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function caricaAgendaMedico(){
+  const box=document.getElementById('agenda-medico');if(!box)return;box.textContent='Caricamento...';
+  try{
+    const r=await fetch('/api/submit-medical-request?agenda-medico=1',{headers:{'Authorization':'Bearer '+DOC_PWD},cache:'no-store'});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||'Errore');
+    const app=d.appuntamenti||[],bl=d.bloccati||[];
+    box.innerHTML=(app.length?app.map(a=>'<div style="padding:6px 0;border-top:1px solid var(--brd)"><strong>'+escAg(a.quando)+'</strong><br>'+escAg(a.nome)+' · '+escAg(a.email)+'</div>').join(''):'Nessun videoconsulto prenotato nei prossimi 14 giorni.')+(bl.length?'<div style="margin-top:8px;color:#dc2626">Giorni bloccati: '+bl.map(escAg).join(', ')+'</div>':'');
+  }catch(e){box.textContent='Calendario non disponibile: '+e.message;}
+}
+async function bloccaGiornoAgenda(blocca){
+  const g=document.getElementById('agenda-giorno')?.value;if(!g){alert('Scegli prima un giorno.');return;}
+  try{const r=await fetch('/api/submit-medical-request',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+DOC_PWD},body:JSON.stringify({azione:blocca?'agenda-blocca':'agenda-sblocca',giorno:g})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||'Errore');caricaAgendaMedico();}catch(e){alert('Operazione non riuscita: '+e.message);}
+}
 async function loadCases(filter){
   const cont=document.getElementById('cases-container');cont.innerHTML='<div class="loader-box" style="margin:16px">Caricamento richieste...</div>';
   try{

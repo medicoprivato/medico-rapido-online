@@ -24,6 +24,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       subscribed: result.allowed === true,
       access: result.allowed ? result.access : undefined,
+      video: result.allowed ? result.video === true : undefined,
       error: result.allowed ? undefined : result.reason
     });
   } catch (error) {

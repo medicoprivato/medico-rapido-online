@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   const productId = String(req.body?.prodotto || "consulto_singolo_30");
   const product = productFor(productId);
   if (!product) return res.status(400).json({ error: "Prodotto non valido" });
-  const termsVersion="2026-12-23-v3";
+  const termsVersion="2026-12-24-v4";
   if(req.body?.termsAccepted!==true||req.body?.termsVersion!==termsVersion)return res.status(400).json({error:"Leggi e accetta le condizioni del servizio aggiornate prima di pagare."});
   const termsAcceptedAt=new Date().toISOString();
   const secretKey = process.env.STRIPE_SECRET_KEY;

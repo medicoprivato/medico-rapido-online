@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
 import { verifyConsultAccess } from "../lib/verify-consult-access.js";
 import { isCartellaRequest, handleCartella } from "../lib/cartella.js";
+import { orariLiberi, agendaMedico, bloccaGiorno } from "../lib/agenda.js";
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -47,6 +48,25 @@ export default async function handler(req, res) {
   setSecurityHeaders(res);
   const ip = req.headers["x-forwarded-for"]?.split(",")[0] || "unknown";
   if (isRateLimited(ip)) return res.status(429).json({ error: "Troppe richieste." });
+
+  // Agenda dei videoconsulti: orari liberi (pubblico, senza dati personali) e vista del medico.
+  if (req.method === "GET" && typeof req.query?.agenda === "string") {
+    try {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(200).json({ liberi: await orariLiberi(supabase, req.query.agenda) });
+    } catch (e) { console.error("Agenda:", e.message); return res.status(500).json({ error: "Calendario non disponibile." }); }
+  }
+  const agendaMedicoRichiesta = (req.method === "GET" && req.query?.["agenda-medico"] === "1") ||
+    (req.method === "POST" && ["agenda-blocca", "agenda-sblocca"].includes(req.body?.azione));
+  if (agendaMedicoRichiesta) {
+    if (!(Boolean(DOC_PASSWORD) && req.headers.authorization === `Bearer ${DOC_PASSWORD}`)) return res.status(401).json({ error: "Non autorizzato" });
+    try {
+      res.setHeader("Cache-Control", "no-store");
+      if (req.method === "GET") return res.status(200).json(await agendaMedico(supabase));
+      const ok = await bloccaGiorno(supabase, String(req.body.giorno || ""), req.body.azione === "agenda-blocca");
+      return ok ? res.status(200).json({ ok: true }) : res.status(400).json({ error: "Data non valida." });
+    } catch (e) { console.error("Agenda medico:", e.message); return res.status(500).json({ error: "Calendario non disponibile." }); }
+  }
 
   if (isCartellaRequest(req)) {
     try { return await handleCartella(supabase, req, res); }
